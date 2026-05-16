@@ -171,3 +171,53 @@ def test_export_leads_to_notion_skips_when_not_configured():
 
     assert result == {'exported': 0, 'skipped': 2, 'errors': 0}
     assert events == [{'type': 'export_skip', 'reason': 'Notion export not configured'}]
+
+
+def test_owner_with_title_from_key_staff_match():
+    lead = {'owner_name': 'Bob Smith', 'key_staff': ['Bob Smith — CEO']}
+    assert mod._owner_with_title(lead) == 'Bob Smith — CEO'
+
+
+def test_owner_with_title_case_insensitive_name_match():
+    lead = {'owner_name': 'bob smith', 'key_staff': ['Bob Smith — Owner']}
+    assert mod._owner_with_title(lead) == 'bob smith — Owner'
+
+
+def test_owner_with_title_no_key_staff_falls_back_to_name():
+    lead = {'owner_name': 'Bob Smith'}
+    assert mod._owner_with_title(lead) == 'Bob Smith'
+
+
+def test_owner_with_title_empty_key_staff_falls_back():
+    lead = {'owner_name': 'Bob Smith', 'key_staff': []}
+    assert mod._owner_with_title(lead) == 'Bob Smith'
+
+
+def test_owner_with_title_mismatched_name_falls_back():
+    lead = {'owner_name': 'Bob Smith', 'key_staff': ['Jane Doe — CEO']}
+    assert mod._owner_with_title(lead) == 'Bob Smith'
+
+
+def test_owner_with_title_malformed_entry_falls_back():
+    lead = {'owner_name': 'Bob Smith', 'key_staff': ['no em-dash here']}
+    assert mod._owner_with_title(lead) == 'Bob Smith'
+
+
+def test_owner_with_title_non_string_key_staff_entry_falls_back():
+    lead = {'owner_name': 'Bob Smith', 'key_staff': [{'name': 'Bob Smith', 'title': 'CEO'}]}
+    assert mod._owner_with_title(lead) == 'Bob Smith'
+
+
+def test_owner_with_title_non_string_owner_name_does_not_raise():
+    lead = {'owner_name': 42}
+    assert mod._owner_with_title(lead) == '42'
+
+
+def test_owner_with_title_empty_owner_name_returns_none():
+    lead = {'owner_name': '', 'key_staff': ['Bob Smith — CEO']}
+    assert mod._owner_with_title(lead) is None
+
+
+def test_owner_with_title_missing_owner_name_returns_none():
+    lead = {'key_staff': ['Bob Smith — CEO']}
+    assert mod._owner_with_title(lead) is None

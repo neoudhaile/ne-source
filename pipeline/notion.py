@@ -82,6 +82,33 @@ def _parse_meta(meta) -> dict:
     return {}
 
 
+OWNER_TITLE_SEPARATOR = ' — '  # em-dash with surrounding spaces; matches enrichment output
+
+
+def _owner_with_title(lead: dict) -> str | None:
+    """
+    Return an Owner display string: '<owner_name> — <title>' when key_staff[0]
+    follows the '<name> — <title>' shape and its name matches owner_name.
+    Falls back to bare owner_name. Returns None when owner_name is missing.
+    """
+    owner_name = str(lead.get('owner_name') or '').strip()
+    if not owner_name:
+        return None
+    key_staff = lead.get('key_staff')
+    if not isinstance(key_staff, list) or not key_staff:
+        return owner_name
+    first = key_staff[0]
+    if not isinstance(first, str) or OWNER_TITLE_SEPARATOR not in first:
+        return owner_name
+    name_part, _, title_part = first.partition(OWNER_TITLE_SEPARATOR)
+    if name_part.strip().lower() != owner_name.lower():
+        return owner_name
+    title = title_part.strip()
+    if not title:
+        return owner_name
+    return f'{owner_name}{OWNER_TITLE_SEPARATOR}{title}'
+
+
 OWNER_SOURCE_FIELDS = ('owner_name', 'owner_email', 'owner_phone', 'owner_linkedin')
 NON_TRUTHFUL_OWNER_EMAIL_SOURCES = {'company_fallback', 'claude_inferred', 'csv_import'}
 

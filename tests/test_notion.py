@@ -21,53 +21,55 @@ def test_is_viable_lead_empty_meta():
     assert mod.is_viable_lead(lead) is False
 
 
-def test_lead_to_notion_properties_full():
+def test_lead_to_notion_properties_full_new_schema():
     lead = {
         'company': 'Sparkle Wash',
-        'owner_name': 'John Doe',
-        'owner_email': 'john@sparkle.com',
+        'owner_name': 'Bob Smith',
+        'key_staff': ['Bob Smith — CEO'],
+        'owner_email': 'bob@sparkle.com',
         'owner_phone': '555-1234',
+        'company_email': 'info@sparkle.com',
+        'company_phone': '555-9999',
         'website': 'https://sparkle.com',
         'industry': 'Car Wash',
         'city': 'Los Angeles',
         'state': 'CA',
         'tier': 'tier_1',
-        'rating': 4.5,
-        'review_count': 120,
         'employee_count': 15,
-        'year_established': 2005,
         'revenue_estimate': '$1M-$5M',
         'company_description': 'Full service car wash',
-        'services_offered': ['wash', 'detail', 'wax'],
-        'owner_linkedin': 'https://linkedin.com/in/johndoe',
+        'owner_linkedin': 'https://linkedin.com/in/bobsmith',
         'google_maps_url': 'https://maps.google.com/...',
-        'tier_reason': 'Strong fit for acquisition',
-        'source': 'openmart',
     }
-
     props = mod._lead_to_notion_properties(lead)
 
     assert props['Company']['title'][0]['text']['content'] == 'Sparkle Wash'
-    assert props['Owner Email']['email'] == 'john@sparkle.com'
-    assert props['Owner Phone']['phone_number'] == '555-1234'
-    assert props['Website']['url'] == 'https://sparkle.com'
+    assert props['Summary']['rich_text'][0]['text']['content'] == 'Full service car wash'
     assert props['Industry']['select']['name'] == 'Car Wash'
     assert props['Tier']['select']['name'] == 'tier_1'
-    assert props['Rating']['number'] == 4.5
-    assert props['Services']['rich_text'][0]['text']['content'] == 'wash, detail, wax'
+    assert props['Employees']['number'] == 15.0
+    assert props['Revenue Estimate']['rich_text'][0]['text']['content'] == '$1M-$5M'
+    assert props['Location']['rich_text'][0]['text']['content'] == 'Los Angeles, CA'
+    assert props['Owner']['rich_text'][0]['text']['content'] == 'Bob Smith — CEO'
+    assert props['Owner Email']['email'] == 'bob@sparkle.com'
+    assert props['Owner Phone']['phone_number'] == '555-1234'
+    assert props['Company Email']['email'] == 'info@sparkle.com'
+    assert props['Company Phone']['phone_number'] == '555-9999'
+    assert props['Website']['url'] == 'https://sparkle.com'
+    assert props['Owner LinkedIn']['url'] == 'https://linkedin.com/in/bobsmith'
+    assert props['Google Maps']['url'] == 'https://maps.google.com/...'
 
 
 def test_lead_to_notion_properties_maps_unknown_industry_to_other():
     lead = {'company': 'Test Corp', 'industry': 'Pest Control'}
-
     props = mod._lead_to_notion_properties(lead)
-
     assert props['Industry']['select']['name'] == 'Other'
 
 
 def test_lead_to_notion_properties_company_contact_split():
     lead = {
         'company': 'Acme',
+        'owner_name': 'Bob',
         'owner_email': 'owner@acme.com',
         'owner_phone': '555-0001',
         'company_email': 'info@acme.com',
@@ -133,11 +135,81 @@ def test_lead_to_notion_properties_notes_flag_missing_owner_contact():
 
 def test_lead_to_notion_properties_minimal():
     lead = {'company': 'Test Corp'}
-
     props = mod._lead_to_notion_properties(lead)
-
     assert props['Company']['title'][0]['text']['content'] == 'Test Corp'
+    assert 'Owner' not in props
     assert 'Owner Email' not in props
+    assert 'Location' not in props
+    assert 'Industry' not in props
+    assert 'Tier' not in props
+
+
+def test_lead_to_notion_properties_location_state_only():
+    lead = {'company': 'Acme', 'state': 'CA'}
+    props = mod._lead_to_notion_properties(lead)
+    assert props['Location']['rich_text'][0]['text']['content'] == 'CA'
+
+
+def test_lead_to_notion_properties_location_city_only():
+    lead = {'company': 'Acme', 'city': 'Los Angeles'}
+    props = mod._lead_to_notion_properties(lead)
+    assert props['Location']['rich_text'][0]['text']['content'] == 'Los Angeles'
+
+
+def test_lead_to_notion_properties_never_writes_workflow_columns():
+    lead = {
+        'company': 'Acme',
+        'owner_name': 'Bob',
+        'owner_email': 'bob@acme.com',
+        'tier': 'tier_1',
+        'enrichment_meta': {'owner_email': {'source': 'hunter'}},
+    }
+    props = mod._lead_to_notion_properties(lead)
+    for forbidden in ('Status', 'Disposition', 'Last Contacted', 'Next Action', 'Next Action Date', 'Assigned To'):
+        assert forbidden not in props, f'exporter must not write rep-owned column: {forbidden}'
+
+
+def test_lead_to_notion_properties_drops_old_columns():
+    lead = {
+        'company': 'Acme',
+        'rating': 4.5,
+        'review_count': 120,
+        'tier_reason': 'great',
+        'company_description': 'desc',
+        'city': 'LA',
+        'state': 'CA',
+        'owner_name': 'Bob',
+    }
+    props = mod._lead_to_notion_properties(lead)
+    for dropped in ('Rating', 'Review Count', 'Tier Reason', 'Owner Name', 'City', 'State', 'Company Description'):
+        assert dropped not in props, f'old column should be dropped: {dropped}'
+
+
+def test_lead_to_notion_properties_keeps_year_services_source():
+    lead = {
+        'company': 'Acme',
+        'year_established': 2005,
+        'services_offered': ['wash', 'detail'],
+        'source': 'openmart',
+    }
+    props = mod._lead_to_notion_properties(lead)
+    assert props['Year Established']['number'] == 2005.0
+    assert props['Services']['rich_text'][0]['text']['content'] == 'wash, detail'
+    assert props['Source']['rich_text'][0]['text']['content'] == 'openmart'
+
+
+def test_lead_to_notion_properties_year_services_source_omitted_when_empty():
+    lead = {'company': 'Acme'}
+    props = mod._lead_to_notion_properties(lead)
+    assert 'Year Established' not in props
+    assert 'Services' not in props
+    assert 'Source' not in props
+
+
+def test_lead_to_notion_properties_hard_remove_tier_omits_tier():
+    lead = {'company': 'Acme', 'tier': 'hard_remove'}
+    props = mod._lead_to_notion_properties(lead)
+    assert 'Tier' not in props
 
 
 def test_export_leads_to_notion_calls_api():

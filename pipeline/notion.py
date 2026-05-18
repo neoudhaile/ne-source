@@ -53,12 +53,6 @@ def _rich_text(value) -> dict:
     return {'rich_text': [{'text': {'content': _truncate(value)}}]}
 
 
-def _join_values(value) -> str:
-    if isinstance(value, list):
-        return ', '.join(str(item) for item in value if item not in (None, ''))
-    return str(value)
-
-
 def _industry_select_name(value: str | None) -> str | None:
     if not value:
         return None
@@ -220,31 +214,53 @@ def _background_text(lead: dict) -> str:
 
 
 def _lead_to_notion_properties(lead: dict) -> dict:
-    """Map a lead dict to Notion database page properties."""
+    """
+    Map a lead dict to Notion page properties for the CRM schema.
+
+    Writes ONLY system-owned columns (Groups A + B from the design spec).
+    Never writes workflow columns (Status, Disposition, Last Contacted,
+    Next Action, Next Action Date, Assigned To) — those are rep-owned.
+    """
+    meta = _parse_meta(lead.get('enrichment_meta'))
     company = _truncate(lead.get('company') or 'Unknown')
-    props = {
+    props: dict = {
         'Company': {'title': [{'text': {'content': company}}]},
     }
 
-    meta = _parse_meta(lead.get('enrichment_meta'))
+    # Group A — scan / identity
+    summary = str(lead.get('company_description') or '').strip()
+    if summary:
+        props['Summary'] = _rich_text(summary)
 
-    text_map = {
-        'owner_name': 'Owner Name',
-        'city': 'City',
-        'state': 'State',
-        'revenue_estimate': 'Revenue Estimate',
-        'company_description': 'Company Description',
-        'tier_reason': 'Tier Reason',
-        'source': 'Source',
-    }
-    for db_field, notion_field in text_map.items():
-        value = lead.get(db_field)
-        if value not in (None, '', []):
-            props[notion_field] = _rich_text(_join_values(value))
+    industry_name = _industry_select_name(lead.get('industry'))
+    if industry_name:
+        props['Industry'] = {'select': {'name': industry_name}}
 
-    services = lead.get('services_offered')
-    if services not in (None, '', []):
-        props['Services'] = _rich_text(_join_values(services))
+    tier = lead.get('tier')
+    if tier in VALID_TIERS:
+        props['Tier'] = {'select': {'name': tier}}
+
+    employees = lead.get('employee_count')
+    if employees is not None:
+        try:
+            props['Employees'] = {'number': float(employees)}
+        except (ValueError, TypeError):
+            pass
+
+    revenue = str(lead.get('revenue_estimate') or '').strip()
+    if revenue:
+        props['Revenue Estimate'] = _rich_text(revenue)
+
+    city = str(lead.get('city') or '').strip()
+    state = str(lead.get('state') or '').strip()
+    location = ', '.join(part for part in (city, state) if part)
+    if location:
+        props['Location'] = _rich_text(location)
+
+    # Group B — contact + evidence
+    owner_display = _owner_with_title(lead)
+    if owner_display:
+        props['Owner'] = _rich_text(owner_display)
 
     owner_email = lead.get('owner_email')
     if owner_email:
@@ -262,14 +278,6 @@ def _lead_to_notion_properties(lead: dict) -> dict:
     if company_phone:
         props['Company Phone'] = {'phone_number': str(company_phone)}
 
-    owner_sources = _owner_sources_text(meta)
-    if owner_sources:
-        props['Owner Sources'] = _rich_text(owner_sources)
-
-    notes = _notes_text(lead, meta)
-    if notes:
-        props['Notes'] = _rich_text(notes)
-
     url_map = {
         'website': 'Website',
         'owner_linkedin': 'Owner LinkedIn',
@@ -280,28 +288,32 @@ def _lead_to_notion_properties(lead: dict) -> dict:
         if value:
             props[notion_field] = {'url': str(value)}
 
-    industry_name = _industry_select_name(lead.get('industry'))
-    if industry_name:
-        props['Industry'] = {'select': {'name': industry_name}}
-
-    tier = lead.get('tier')
-    if tier in VALID_TIERS:
-        props['Tier'] = {'select': {'name': tier}}
-
-    number_map = {
-        'rating': 'Rating',
-        'review_count': 'Review Count',
-        'employee_count': 'Employee Count',
-        'year_established': 'Year Established',
-    }
-    for db_field, notion_field in number_map.items():
-        value = lead.get(db_field)
-        if value is None:
-            continue
+    year_established = lead.get('year_established')
+    if year_established is not None:
         try:
-            props[notion_field] = {'number': float(value)}
+            props['Year Established'] = {'number': float(year_established)}
         except (ValueError, TypeError):
-            continue
+            pass
+
+    services = lead.get('services_offered')
+    if isinstance(services, list) and services:
+        joined = ', '.join(str(item) for item in services if item not in (None, ''))
+        if joined:
+            props['Services'] = _rich_text(joined)
+    elif isinstance(services, str) and services.strip():
+        props['Services'] = _rich_text(services.strip())
+
+    source_value = str(lead.get('source') or '').strip()
+    if source_value:
+        props['Source'] = _rich_text(source_value)
+
+    owner_sources = _owner_sources_text(meta)
+    if owner_sources:
+        props['Owner Sources'] = _rich_text(owner_sources)
+
+    notes = _notes_text(lead, meta)
+    if notes:
+        props['Notes'] = _rich_text(notes)
 
     return props
 

@@ -221,3 +221,72 @@ def test_owner_with_title_empty_owner_name_returns_none():
 def test_owner_with_title_missing_owner_name_returns_none():
     lead = {'key_staff': ['Bob Smith — CEO']}
     assert mod._owner_with_title(lead) is None
+
+
+def test_background_text_full():
+    lead = {
+        'company': 'Sparkle Wash',
+        'company_description': 'Full-service car wash with detail packages.',
+        'services_offered': ['wash', 'detail', 'wax'],
+        'revenue_estimate': '$1M–$5M',
+        'employee_count': 15,
+        'city': 'Los Angeles',
+        'state': 'CA',
+        'source': 'openmart',
+        'enrichment_meta': {
+            'owner_name': {'source': 'hunter'},
+            'owner_email': {'source': 'hunter'},
+            'owner_phone': {'source': 'sixtyfour'},
+        },
+        'owner_email': 'bob@sparkle.com',
+        'owner_phone': '555-1234',
+        'owner_name': 'Bob',
+    }
+    text = mod._background_text(lead)
+    assert 'Sparkle Wash' in text
+    assert 'Los Angeles, CA' in text
+    assert '15 employees' in text
+    assert '$1M–$5M' in text
+    assert 'wash, detail, wax' in text
+    assert 'name: hunter' in text
+    assert 'phone: sixtyfour' in text
+
+
+def test_background_text_drops_empty_clauses():
+    lead = {'company': 'Acme', 'company_description': 'Does stuff.'}
+    text = mod._background_text(lead)
+    assert 'Does stuff' in text
+    assert 'employees' not in text
+    assert 'revenue' not in text.lower()
+
+
+def test_background_text_all_empty_returns_sentinel():
+    lead = {'company': 'Acme'}
+    assert mod._background_text(lead) == mod.BACKGROUND_EMPTY
+
+
+def test_background_text_source_only_does_not_return_sentinel():
+    lead = {'company': 'Acme', 'source': 'openmart'}
+    text = mod._background_text(lead)
+    assert text != mod.BACKGROUND_EMPTY
+    assert 'Identified via openmart' in text
+
+
+def test_background_text_owner_sources_omitted_when_no_attribution():
+    lead = {'company': 'Acme', 'company_description': 'Does stuff.', 'enrichment_meta': {}}
+    text = mod._background_text(lead)
+    assert 'Owner sources' not in text
+
+
+def test_background_text_system_notes_when_company_fallback_email():
+    lead = {
+        'company': 'Acme',
+        'company_description': 'Plumbing services.',
+        'owner_name': 'Bob',
+        'owner_email': 'info@acme.com',
+        'owner_phone': '555-0001',
+        'enrichment_meta': {'owner_email': {'source': 'company_fallback'}},
+    }
+    text = mod._background_text(lead)
+    assert 'System notes' in text
+    assert 'company_fallback' in text

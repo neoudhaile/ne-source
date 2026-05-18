@@ -142,6 +142,83 @@ def _notes_text(lead: dict, meta: dict) -> str:
     return '; '.join(notes)
 
 
+BACKGROUND_EMPTY = '_No background available._'
+
+
+def _background_text(lead: dict) -> str:
+    """
+    Build the page-body Background paragraph deterministically from lead fields.
+    No Claude. Drops empty clauses. Returns BACKGROUND_EMPTY when nothing useful.
+    """
+    company = str(lead.get('company') or '').strip()
+    description = str(lead.get('company_description') or '').strip()
+    revenue = str(lead.get('revenue_estimate') or '').strip()
+    city = str(lead.get('city') or '').strip()
+    state = str(lead.get('state') or '').strip()
+    employees = lead.get('employee_count')
+    services = lead.get('services_offered') or []
+    source = str(lead.get('source') or '').strip()
+
+    # Check if there's any meaningful background data at all. `source` is
+    # included here so the same data that would produce a sentence (via
+    # "Identified via …") also unlocks the gate below.
+    has_meaningful_background = (
+        description or revenue or city or state or source or
+        (isinstance(employees, (int, float)) and employees) or
+        (isinstance(services, list) and any(services))
+    )
+
+    sentences: list[str] = []
+    location = ', '.join(part for part in (city, state) if part)
+
+    # Only include company name in opener if we have other background data
+    if has_meaningful_background:
+        lead_clauses = [company] if company else []
+        if location:
+            lead_clauses.append(f'in {location}')
+        if lead_clauses:
+            opener = ' '.join(lead_clauses).rstrip('.')
+            if description:
+                sentences.append(f'{opener}. {description.rstrip(".")}.')
+            else:
+                sentences.append(f'{opener}.')
+        elif description:
+            sentences.append(description.rstrip('.') + '.')
+
+    facts: list[str] = []
+    if isinstance(employees, (int, float)) and employees:
+        facts.append(f'~{int(employees)} employees')
+    if revenue:
+        facts.append(f'revenue estimate {revenue}')
+    if facts:
+        sentences.append(', '.join(facts) + '.')
+
+    if isinstance(services, list) and services:
+        joined = ', '.join(str(item) for item in services if item)
+        if joined:
+            sentences.append(f'Services: {joined}.')
+
+    if source:
+        sentences.append(f'Identified via {source}.')
+
+    meta = _parse_meta(lead.get('enrichment_meta'))
+    owner_sources_line = _owner_sources_text(meta)
+    system_notes_line = _notes_text(lead, meta)
+
+    parts: list[str] = []
+    if sentences:
+        parts.append(' '.join(sentences))
+    if owner_sources_line:
+        parts.append(f'Owner sources: {owner_sources_line}')
+    # Only include system notes if we have other background content
+    if system_notes_line and sentences:
+        parts.append(f'System notes: {system_notes_line}')
+
+    if not parts:
+        return BACKGROUND_EMPTY
+    return '\n\n'.join(parts)
+
+
 def _lead_to_notion_properties(lead: dict) -> dict:
     """Map a lead dict to Notion database page properties."""
     company = _truncate(lead.get('company') or 'Unknown')

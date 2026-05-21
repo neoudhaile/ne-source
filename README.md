@@ -110,9 +110,9 @@ Every external service is invoked from `pipeline/`. Paid data providers now rout
 - **How it works:** direct REST API with `FULLENRICH_API_KEY`. Gated — runs only when an owner field is still empty after all earlier steps.
 - **When it runs:** late in the waterfall (currently part of Phase 2; there is a planned restructure to make it Stage 6 / final-fallback only).
 
-### 8. Notion — Export sink (`pipeline/notion.py`)
-- **What it does:** push the final enriched lead set into a Notion database for the operator.
-- **How it works:** direct Notion API with a workspace token. Each lead becomes a row with the full enrichment payload.
+### 8. Notion — CRM export sink (`pipeline/notion.py`)
+- **What it does:** push the final enriched lead set into a Notion database shaped as a working CRM for a sales team.
+- **How it works:** direct Notion API with a workspace token. Each lead becomes a row in a 27-column schema — system-owned columns the exporter writes (identity, contact, evidence) plus rep-owned workflow columns it never touches (Status, Disposition, Last Contacted, Next Action, Assigned To). Each lead's page body is seeded with Background / Call log / Next steps sections. `scripts/create_notion_database.py` provisions the database.
 - **When it runs:** terminal step of `run_pipeline` and `run_csv_pipeline`.
 
 ### 9. Orthogonal / x402 — Payment fabric
@@ -200,9 +200,10 @@ For deeper internals, infrastructure details, and the full file-by-file map, see
 | React UI (local)           | ✅ Complete                              |
 | CSV import                 | ✅ Complete                              |
 | Tiering (pre + post)       | ✅ Complete                              |
-| Multi-source enrichment    | ✅ Complete, owner-contact tuning active |
-| Notion export              | ✅ Complete                              |
-| Owner-contact maximization | 🚧 In progress (`docs/superpowers/`)    |
+| Multi-source enrichment    | ✅ Complete                              |
+| Owner-contact coverage     | ✅ Complete                              |
+| Notion CRM export          | ✅ Complete (27-column CRM schema)       |
+| Enrichment accuracy        | 🚧 In progress — wrong-company provider matches |
 | Auth                       | 📋 Planned                               |
 | Vercel + nginx deploy      | 📋 Planned                               |
 | Scheduler                  | 📋 Planned                               |

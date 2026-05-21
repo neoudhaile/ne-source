@@ -334,6 +334,58 @@ def _post_to_notion(properties: dict) -> dict:
     return response.json()
 
 
+NOTION_BLOCKS_URL = 'https://api.notion.com/v1/blocks'
+CALL_LOG_FORMAT_HINT = 'Format: YYYY-MM-DD — Disposition — One-line summary'
+
+
+def _heading(text: str) -> dict:
+    return {
+        'object': 'block',
+        'type': 'heading_2',
+        'heading_2': {'rich_text': [{'type': 'text', 'text': {'content': _truncate(text)}}]},
+    }
+
+
+def _paragraph(text: str) -> dict:
+    # _truncate caps at Notion's 2000-char per-rich_text-object limit; a long
+    # scraped company_description would otherwise bounce the PATCH with a 400.
+    return {
+        'object': 'block',
+        'type': 'paragraph',
+        'paragraph': {'rich_text': [{'type': 'text', 'text': {'content': _truncate(text)}}]},
+    }
+
+
+def _divider() -> dict:
+    return {'object': 'block', 'type': 'divider', 'divider': {}}
+
+
+def _build_seed_blocks(lead: dict) -> list[dict]:
+    background = _background_text(lead)
+    return [
+        _heading('Background'),
+        _paragraph(background),
+        _divider(),
+        _heading('Call log'),
+        _paragraph(CALL_LOG_FORMAT_HINT),
+        _divider(),
+        _heading('Next steps'),
+    ]
+
+
+def _seed_page_body(page_id: str, lead: dict) -> dict:
+    """PATCH the page body with Background / Call log / Next steps blocks."""
+    payload = {'children': _build_seed_blocks(lead)}
+    response = requests.patch(
+        f'{NOTION_BLOCKS_URL}/{page_id}/children',
+        headers=_notion_headers(),
+        json=payload,
+        timeout=NOTION_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
 def export_leads_to_notion(lead_ids: list[int], emit=None) -> dict:
     """Export viable leads to Notion. Returns export counts."""
     if emit is None:
@@ -369,7 +421,7 @@ def export_leads_to_notion(lead_ids: list[int], emit=None) -> dict:
 
         try:
             properties = _lead_to_notion_properties(lead)
-            _post_to_notion(properties)
+            created = _post_to_notion(properties)
             exported += 1
             emit({
                 'type': 'export_lead',
@@ -378,6 +430,22 @@ def export_leads_to_notion(lead_ids: list[int], emit=None) -> dict:
                 'lead_id': lead_id,
                 'company': lead.get('company', ''),
             })
+        except Exception as exc:
+            errors += 1
+            emit({
+                'type': 'export_error',
+                'lead_id': lead_id,
+                'company': lead.get('company', ''),
+                'error': str(exc),
+                'message': str(exc),
+            })
+            continue
+
+        page_id = (created or {}).get('id')
+        if not page_id:
+            continue
+        try:
+            _seed_page_body(page_id, lead)
         except Exception as exc:
             errors += 1
             emit({

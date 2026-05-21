@@ -222,7 +222,8 @@ def test_export_leads_to_notion_calls_api():
     with patch.object(mod, 'get_leads_by_ids', return_value=leads), \
          patch.object(mod, 'NOTION_DATABASE_ID', 'db-123'), \
          patch.dict(os.environ, {'NOTION_API_KEY': 'secret'}, clear=False), \
-         patch.object(mod, '_post_to_notion', return_value={'id': 'page-1'}) as mock_post:
+         patch.object(mod, '_post_to_notion', return_value={'id': 'page-1'}) as mock_post, \
+         patch.object(mod, '_seed_page_body', return_value=None):
         result = mod.export_leads_to_notion([1, 2], emit=lambda e: events.append(e))
 
     assert mock_post.call_count == 1
@@ -362,3 +363,92 @@ def test_background_text_system_notes_when_company_fallback_email():
     text = mod._background_text(lead)
     assert 'System notes' in text
     assert 'company_fallback' in text
+
+
+def test_seed_page_body_payload_shape():
+    """_seed_page_body PATCHes the expected blocks to /v1/blocks/{page_id}/children."""
+    captured = {}
+
+    class FakeResp:
+        status_code = 200
+        def raise_for_status(self): pass
+        def json(self): return {}
+
+    def fake_patch(url, headers=None, json=None, timeout=None):
+        captured['url'] = url
+        captured['json'] = json
+        return FakeResp()
+
+    lead = {'company': 'Acme', 'company_description': 'Does stuff.'}
+    with patch.dict(os.environ, {'NOTION_API_KEY': 'secret'}, clear=False), \
+         patch('pipeline.notion.requests.patch', side_effect=fake_patch):
+        mod._seed_page_body('page-abc', lead)
+
+    assert captured['url'].endswith('/blocks/page-abc/children')
+    children = captured['json']['children']
+    types = [c['type'] for c in children]
+    assert types == [
+        'heading_2', 'paragraph', 'divider',
+        'heading_2', 'paragraph', 'divider',
+        'heading_2',
+    ]
+    assert children[0]['heading_2']['rich_text'][0]['text']['content'] == 'Background'
+    assert children[3]['heading_2']['rich_text'][0]['text']['content'] == 'Call log'
+    assert children[6]['heading_2']['rich_text'][0]['text']['content'] == 'Next steps'
+    assert children[4]['paragraph']['rich_text'][0]['text']['content'] == (
+        'Format: YYYY-MM-DD — Disposition — One-line summary'
+    )
+
+
+def test_build_seed_blocks_truncates_long_background():
+    """Background paragraph must stay within Notion's 2000-char block limit."""
+    lead = {'company': 'Acme', 'company_description': 'x' * 5000}
+    blocks = mod._build_seed_blocks(lead)
+    background_paragraph = blocks[1]['paragraph']['rich_text'][0]['text']['content']
+    assert len(background_paragraph) <= 2000
+
+
+def test_export_calls_post_then_seed_body():
+    leads = [{'id': 1, 'company': 'Co A', 'enrichment_meta': {'x': {}}}]
+    events = []
+    seed_calls = []
+
+    def fake_seed(page_id, lead):
+        seed_calls.append(page_id)
+
+    with patch.object(mod, 'get_leads_by_ids', return_value=leads), \
+         patch.object(mod, 'NOTION_DATABASE_ID', 'db-123'), \
+         patch.dict(os.environ, {'NOTION_API_KEY': 'secret'}, clear=False), \
+         patch.object(mod, '_post_to_notion', return_value={'id': 'page-xyz'}), \
+         patch.object(mod, '_seed_page_body', side_effect=fake_seed):
+        result = mod.export_leads_to_notion([1], emit=lambda e: events.append(e))
+
+    assert seed_calls == ['page-xyz']
+    assert result['exported'] == 1
+
+
+def test_export_continues_when_seed_body_fails():
+    """POST succeeds, PATCH fails -> row counted, export_error emitted, loop continues."""
+    leads = [
+        {'id': 1, 'company': 'Co A', 'enrichment_meta': {'x': {}}},
+        {'id': 2, 'company': 'Co B', 'enrichment_meta': {'y': {}}},
+    ]
+    events = []
+
+    def flaky_seed(page_id, lead):
+        if lead['id'] == 1:
+            raise RuntimeError('block PATCH 500')
+
+    with patch.object(mod, 'get_leads_by_ids', return_value=leads), \
+         patch.object(mod, 'NOTION_DATABASE_ID', 'db-123'), \
+         patch.dict(os.environ, {'NOTION_API_KEY': 'secret'}, clear=False), \
+         patch.object(mod, '_post_to_notion', return_value={'id': 'page-x'}), \
+         patch.object(mod, '_seed_page_body', side_effect=flaky_seed):
+        result = mod.export_leads_to_notion([1, 2], emit=lambda e: events.append(e))
+
+    assert result['exported'] == 2  # both rows exist; body failed only on first
+    assert result['errors'] == 1
+    error_events = [e for e in events if e['type'] == 'export_error']
+    assert len(error_events) == 1
+    assert error_events[0]['lead_id'] == 1
+    assert 'block PATCH 500' in error_events[0]['message']

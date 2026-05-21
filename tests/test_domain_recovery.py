@@ -28,7 +28,7 @@ def test_query_expands_linkedin_company_slug():
     import pipeline.google_search as mod
 
     query = mod._query(
-        'KWI',
+        'Lead A',
         address='18655 Bishop Avenue, Carson, CA',
         city='Carson',
         state='CA',
@@ -147,10 +147,10 @@ def test_city_or_zip_plus_company_token_can_verify_candidate():
 def test_short_acronym_candidate_needs_stronger_verification():
     import pipeline.google_search as mod
 
-    with patch.object(mod, '_fetch_page_text', return_value='KWI retail software platform'):
+    with patch.object(mod, '_fetch_page_text', return_value='Lead A retail software platform'):
         assert mod._verify_candidate(
             'https://www.kwi.com',
-            'KWI',
+            'Lead A',
             address='18655 Bishop Avenue, Carson, CA',
             company_linkedin='https://www.linkedin.com/company/kw-international/',
         ) is False
@@ -163,7 +163,7 @@ def test_linkedin_alias_and_address_can_verify_acronym_candidate():
     with patch.object(mod, '_fetch_page_text', return_value=page):
         assert mod._verify_candidate(
             'https://www.kwinternational.com',
-            'KWI',
+            'Lead A',
             address='18655 Bishop Avenue, Carson, CA',
             city='Carson',
             state='CA',

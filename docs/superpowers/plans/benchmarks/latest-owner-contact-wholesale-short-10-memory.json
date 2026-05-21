@@ -1,45 +1,46 @@
 {
-  "captured_at": "2026-05-08T14:52:09.576274+00:00",
+  "captured_at": "2026-05-08T23:01:46.475248+00:00",
   "cleanup": {},
   "csv": "/Users/neoudhaile/Desktop/simple tier/Wholesale_Distribution_short.csv",
   "error_message": null,
   "event_counts": {
-    "enrich_step_done": 49,
-    "enrich_step_error": 11,
-    "enrich_step_skip": 70,
+    "enrich_step_done": 50,
+    "enrich_step_error": 6,
+    "enrich_step_skip": 74,
     "enrich_step_start": 130,
     "insert": 10
   },
   "fields": {
     "owner_email": {
-      "all_nonempty": 10,
+      "all_nonempty": 9,
       "all_truthful": 7,
-      "kept_nonempty": 10,
+      "kept_nonempty": 9,
       "kept_truthful": 7,
       "source_breakdown": {
-        "company_fallback": 3,
+        "company_fallback": 2,
+        "empty": 1,
         "hunter": 7
       }
     },
     "owner_name": {
-      "all_nonempty": 7,
-      "all_truthful": 7,
-      "kept_nonempty": 7,
-      "kept_truthful": 7,
+      "all_nonempty": 8,
+      "all_truthful": 8,
+      "kept_nonempty": 8,
+      "kept_truthful": 8,
       "source_breakdown": {
-        "empty": 3,
-        "hunter": 6,
+        "empty": 2,
+        "hunter": 7,
         "scrape": 1
       }
     },
     "owner_phone": {
-      "all_nonempty": 3,
-      "all_truthful": 3,
-      "kept_nonempty": 3,
-      "kept_truthful": 3,
+      "all_nonempty": 6,
+      "all_truthful": 6,
+      "kept_nonempty": 6,
+      "kept_truthful": 6,
       "source_breakdown": {
-        "empty": 7,
-        "sixtyfour": 3
+        "empty": 4,
+        "sixtyfour": 6
       }
     }
   },
@@ -75,7 +76,7 @@
       "step_outcomes": [
         {
           "detail": null,
-          "elapsed": 0.6,
+          "elapsed": 0.5,
           "field_sources": {
             "address": "google_places",
             "company": "google_places",
@@ -88,13 +89,13 @@
           },
           "fields_filled": [
             "company_phone",
+            "rating",
             "google_maps_url",
             "google_place_id",
-            "company",
             "website",
+            "company",
             "address",
-            "review_count",
-            "rating"
+            "review_count"
           ],
           "step": "Google Places",
           "type": "enrich_step_done"
@@ -117,7 +118,7 @@
         },
         {
           "detail": null,
-          "elapsed": 12.4,
+          "elapsed": 22.5,
           "field_sources": {
             "company_description": "direct",
             "company_email": "direct",
@@ -127,19 +128,19 @@
             "year_established": "direct"
           },
           "fields_filled": [
-            "employee_count",
-            "services_offered",
             "company_email",
             "company_description",
-            "owner_name",
-            "year_established"
+            "employee_count",
+            "services_offered",
+            "year_established",
+            "owner_name"
           ],
           "step": "Website scrape",
           "type": "enrich_step_done"
         },
         {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 5.2,
+          "elapsed": 4.4,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
@@ -147,7 +148,7 @@
         },
         {
           "detail": null,
-          "elapsed": 6.1,
+          "elapsed": 5.3,
           "field_sources": {
             "owner_linkedin": "apollo",
             "owner_name": "apollo"
@@ -161,7 +162,7 @@
         },
         {
           "detail": null,
-          "elapsed": 15.8,
+          "elapsed": 18.9,
           "field_sources": {
             "key_staff": "hunter"
           },
@@ -173,7 +174,7 @@
         },
         {
           "detail": null,
-          "elapsed": 12.6,
+          "elapsed": 14.0,
           "field_sources": {
             "owner_phone": "sixtyfour"
           },
@@ -185,7 +186,7 @@
         },
         {
           "detail": "Owner email follow-up ran but returned no owner-specific email",
-          "elapsed": 26.6,
+          "elapsed": 25.7,
           "field_sources": {},
           "fields_filled": [],
           "step": "Owner email follow-up",
@@ -221,7 +222,7 @@
         },
         {
           "detail": null,
-          "elapsed": 0.8,
+          "elapsed": 1.7,
           "field_sources": {
             "review_summary": "claude_inferred"
           },
@@ -264,7 +265,7 @@
       "step_outcomes": [
         {
           "detail": null,
-          "elapsed": 0.6,
+          "elapsed": 0.4,
           "field_sources": {
             "address": "google_places",
             "company": "google_places",
@@ -277,13 +278,13 @@
           },
           "fields_filled": [
             "company_phone",
+            "rating",
             "google_maps_url",
             "google_place_id",
-            "company",
             "website",
+            "company",
             "address",
-            "review_count",
-            "rating"
+            "review_count"
           ],
           "step": "Google Places",
           "type": "enrich_step_done"
@@ -306,7 +307,7 @@
         },
         {
           "detail": null,
-          "elapsed": 8.5,
+          "elapsed": 6.9,
           "field_sources": {
             "certifications": "direct",
             "company_description": "direct",
@@ -316,19 +317,37 @@
             "year_established": "direct"
           },
           "fields_filled": [
-            "services_offered",
             "company_email",
             "company_description",
             "certifications",
-            "facebook_url",
-            "year_established"
+            "services_offered",
+            "year_established",
+            "facebook_url"
           ],
           "step": "Website scrape",
           "type": "enrich_step_done"
         },
         {
           "detail": null,
-          "elapsed": 3.8,
+          "elapsed": 3.5,
+          "field_sources": {
+            "key_staff": "hunter",
+            "owner_email": "hunter",
+            "owner_linkedin": "hunter",
+            "owner_name": "hunter"
+          },
+          "fields_filled": [
+            "key_staff",
+            "owner_email",
+            "owner_linkedin",
+            "owner_name"
+          ],
+          "step": "Hunter.io",
+          "type": "enrich_step_done"
+        },
+        {
+          "detail": null,
+          "elapsed": 4.4,
           "field_sources": {
             "company_description": "apollo",
             "company_phone": "apollo",
@@ -338,19 +357,19 @@
             "year_established": "apollo"
           },
           "fields_filled": [
-            "employee_count",
-            "company_phone",
-            "services_offered",
-            "facebook_url",
             "company_description",
-            "year_established"
+            "services_offered",
+            "year_established",
+            "company_phone",
+            "facebook_url",
+            "employee_count"
           ],
           "step": "Apollo",
           "type": "enrich_step_done"
         },
         {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 4.7,
+          "elapsed": 5.3,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
@@ -358,25 +377,7 @@
         },
         {
           "detail": null,
-          "elapsed": 5.6,
-          "field_sources": {
-            "key_staff": "hunter",
-            "owner_email": "hunter",
-            "owner_linkedin": "hunter",
-            "owner_name": "hunter"
-          },
-          "fields_filled": [
-            "owner_linkedin",
-            "owner_email",
-            "owner_name",
-            "key_staff"
-          ],
-          "step": "Hunter.io",
-          "type": "enrich_step_done"
-        },
-        {
-          "detail": null,
-          "elapsed": 12.7,
+          "elapsed": 12.9,
           "field_sources": {
             "owner_phone": "sixtyfour"
           },
@@ -457,7 +458,7 @@
       "step_outcomes": [
         {
           "detail": null,
-          "elapsed": 0.8,
+          "elapsed": 0.4,
           "field_sources": {
             "address": "google_places",
             "company": "google_places",
@@ -470,13 +471,13 @@
           },
           "fields_filled": [
             "company_phone",
+            "rating",
             "google_maps_url",
             "google_place_id",
-            "company",
             "website",
+            "company",
             "address",
-            "review_count",
-            "rating"
+            "review_count"
           ],
           "step": "Google Places",
           "type": "enrich_step_done"
@@ -499,7 +500,7 @@
         },
         {
           "detail": null,
-          "elapsed": 12.8,
+          "elapsed": 18.0,
           "field_sources": {
             "certifications": "direct",
             "company_description": "direct",
@@ -508,44 +509,18 @@
             "year_established": "direct"
           },
           "fields_filled": [
-            "services_offered",
             "company_email",
             "company_description",
             "certifications",
+            "services_offered",
             "year_established"
           ],
           "step": "Website scrape",
           "type": "enrich_step_done"
         },
         {
-          "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 3.5,
-          "field_sources": {},
-          "fields_filled": [],
-          "step": "Openmart company enrich",
-          "type": "enrich_step_skip"
-        },
-        {
           "detail": null,
-          "elapsed": 4.4,
-          "field_sources": {
-            "key_staff": "hunter",
-            "owner_email": "hunter",
-            "owner_linkedin": "hunter",
-            "owner_name": "hunter"
-          },
-          "fields_filled": [
-            "owner_linkedin",
-            "owner_email",
-            "owner_name",
-            "key_staff"
-          ],
-          "step": "Hunter.io",
-          "type": "enrich_step_done"
-        },
-        {
-          "detail": null,
-          "elapsed": 5.2,
+          "elapsed": 3.4,
           "field_sources": {
             "company_description": "apollo",
             "company_phone": "apollo",
@@ -556,20 +531,46 @@
             "year_established": "apollo"
           },
           "fields_filled": [
-            "employee_count",
-            "company_phone",
-            "services_offered",
-            "revenue_estimate",
-            "facebook_url",
             "company_description",
-            "year_established"
+            "services_offered",
+            "year_established",
+            "company_phone",
+            "facebook_url",
+            "revenue_estimate",
+            "employee_count"
           ],
           "step": "Apollo",
           "type": "enrich_step_done"
         },
         {
+          "detail": "Openmart company enrich returned no owner contact",
+          "elapsed": 4.2,
+          "field_sources": {},
+          "fields_filled": [],
+          "step": "Openmart company enrich",
+          "type": "enrich_step_skip"
+        },
+        {
           "detail": null,
-          "elapsed": 14.5,
+          "elapsed": 6.8,
+          "field_sources": {
+            "key_staff": "hunter",
+            "owner_email": "hunter",
+            "owner_linkedin": "hunter",
+            "owner_name": "hunter"
+          },
+          "fields_filled": [
+            "key_staff",
+            "owner_email",
+            "owner_linkedin",
+            "owner_name"
+          ],
+          "step": "Hunter.io",
+          "type": "enrich_step_done"
+        },
+        {
+          "detail": null,
+          "elapsed": 13.5,
           "field_sources": {
             "owner_phone": "sixtyfour"
           },
@@ -628,9 +629,7 @@
       "city": "North Hollywood",
       "company": "Davis Wholesale Electric",
       "lead_id": 4,
-      "missing_truthful": [
-        "owner_phone"
-      ],
+      "missing_truthful": [],
       "owner_fields": {
         "owner_email": {
           "source": "hunter",
@@ -643,16 +642,16 @@
           "value": "David Williams-Ellis"
         },
         "owner_phone": {
-          "source": "none",
-          "truthful": false,
-          "value": null
+          "source": "sixtyfour",
+          "truthful": true,
+          "value": "+16164377533"
         }
       },
       "state": "California",
       "step_outcomes": [
         {
           "detail": null,
-          "elapsed": 0.6,
+          "elapsed": 0.5,
           "field_sources": {
             "address": "google_places",
             "company": "google_places",
@@ -665,13 +664,13 @@
           },
           "fields_filled": [
             "company_phone",
+            "rating",
             "google_maps_url",
             "google_place_id",
-            "company",
             "website",
+            "company",
             "address",
-            "review_count",
-            "rating"
+            "review_count"
           ],
           "step": "Google Places",
           "type": "enrich_step_done"
@@ -694,31 +693,31 @@
         },
         {
           "detail": "No website available to scrape, or no scraper fallback is configured.",
-          "elapsed": 6.9,
+          "elapsed": 71.1,
           "field_sources": {},
           "fields_filled": [],
           "step": "Website scrape",
           "type": "enrich_step_skip"
         },
         {
-          "detail": "Step ran but produced no new fields.",
-          "elapsed": 3.5,
-          "field_sources": {},
-          "fields_filled": [],
-          "step": "Apollo",
-          "type": "enrich_step_done"
-        },
-        {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 4.5,
+          "elapsed": 4.1,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
           "type": "enrich_step_skip"
         },
         {
+          "detail": "Step ran but produced no new fields.",
+          "elapsed": 5.0,
+          "field_sources": {},
+          "fields_filled": [],
+          "step": "Apollo",
+          "type": "enrich_step_done"
+        },
+        {
           "detail": null,
-          "elapsed": 9.2,
+          "elapsed": 9.3,
           "field_sources": {
             "key_staff": "hunter",
             "owner_email": "hunter",
@@ -726,21 +725,25 @@
             "owner_name": "hunter"
           },
           "fields_filled": [
-            "owner_linkedin",
+            "key_staff",
             "owner_email",
-            "owner_name",
-            "key_staff"
+            "owner_linkedin",
+            "owner_name"
           ],
           "step": "Hunter.io",
           "type": "enrich_step_done"
         },
         {
-          "detail": "Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.5,
-          "field_sources": {},
-          "fields_filled": [],
+          "detail": null,
+          "elapsed": 28.3,
+          "field_sources": {
+            "owner_phone": "sixtyfour"
+          },
+          "fields_filled": [
+            "owner_phone"
+          ],
           "step": "Sixtyfour",
-          "type": "enrich_step_error"
+          "type": "enrich_step_done"
         },
         {
           "detail": "Owner email follow-up skipped \u2014 truthful owner_email already filled",
@@ -776,7 +779,7 @@
         },
         {
           "detail": null,
-          "elapsed": 1.8,
+          "elapsed": 1.7,
           "field_sources": {
             "company_description": "claude_inferred",
             "review_summary": "claude_inferred",
@@ -793,9 +796,7 @@
       ],
       "tier": null,
       "website": "http://davisnoho.portalced.com/",
-      "why_missing": {
-        "owner_phone": "Sixtyfour errored: Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run"
-      }
+      "why_missing": {}
     },
     {
       "city": "Los Angeles",
@@ -841,7 +842,7 @@
         },
         {
           "detail": null,
-          "elapsed": 17.0,
+          "elapsed": 60.1,
           "field_sources": {
             "website": "openmart"
           },
@@ -853,25 +854,27 @@
         },
         {
           "detail": null,
-          "elapsed": 15.8,
+          "elapsed": 16.4,
           "field_sources": {
+            "company_description": "direct",
             "company_email": "direct",
             "company_phone": "direct",
             "facebook_url": "direct",
             "services_offered": "direct"
           },
           "fields_filled": [
-            "facebook_url",
             "company_email",
+            "company_description",
             "company_phone",
-            "services_offered"
+            "services_offered",
+            "facebook_url"
           ],
           "step": "Website scrape",
           "type": "enrich_step_done"
         },
         {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 3.5,
+          "elapsed": 5.2,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
@@ -879,7 +882,7 @@
         },
         {
           "detail": "Step ran but produced no new fields.",
-          "elapsed": 4.3,
+          "elapsed": 6.0,
           "field_sources": {},
           "fields_filled": [],
           "step": "Apollo",
@@ -887,23 +890,23 @@
         },
         {
           "detail": null,
-          "elapsed": 9.1,
+          "elapsed": 8.2,
           "field_sources": {
             "key_staff": "hunter",
             "owner_email": "hunter",
             "owner_name": "hunter"
           },
           "fields_filled": [
-            "owner_email",
             "key_staff",
+            "owner_email",
             "owner_name"
           ],
           "step": "Hunter.io",
           "type": "enrich_step_done"
         },
         {
-          "detail": "Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.5,
+          "detail": "Sixtyfour find-phone: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)",
+          "elapsed": 1213.1,
           "field_sources": {},
           "fields_filled": [],
           "step": "Sixtyfour",
@@ -942,24 +945,18 @@
           "type": "enrich_step_skip"
         },
         {
-          "detail": null,
-          "elapsed": 1.7,
-          "field_sources": {
-            "company_description": "claude_inferred",
-            "employee_count": "claude_inferred"
-          },
-          "fields_filled": [
-            "employee_count",
-            "company_description"
-          ],
+          "detail": "Claude failsafe: Connection error.",
+          "elapsed": 1.4,
+          "field_sources": {},
+          "fields_filled": [],
           "step": "Claude failsafe",
-          "type": "enrich_step_done"
+          "type": "enrich_step_error"
         }
       ],
       "tier": null,
       "website": "https://goscac.com",
       "why_missing": {
-        "owner_phone": "Sixtyfour errored: Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run"
+        "owner_phone": "Sixtyfour errored: Sixtyfour find-phone: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)"
       }
     },
     {
@@ -968,13 +965,14 @@
       "lead_id": 6,
       "missing_truthful": [
         "owner_name",
+        "owner_email",
         "owner_phone"
       ],
       "owner_fields": {
         "owner_email": {
-          "source": "hunter",
-          "truthful": true,
-          "value": "contact@seebiz.com"
+          "source": "none",
+          "truthful": false,
+          "value": null
         },
         "owner_name": {
           "source": "none",
@@ -990,30 +988,12 @@
       "state": "California",
       "step_outcomes": [
         {
-          "detail": null,
-          "elapsed": 0.9,
-          "field_sources": {
-            "address": "google_places",
-            "company": "google_places",
-            "company_phone": "google_places",
-            "google_maps_url": "google_places",
-            "google_place_id": "google_places",
-            "rating": "google_places",
-            "review_count": "google_places",
-            "website": "google_places"
-          },
-          "fields_filled": [
-            "company_phone",
-            "google_maps_url",
-            "google_place_id",
-            "company",
-            "website",
-            "address",
-            "review_count",
-            "rating"
-          ],
+          "detail": "HTTPSConnectionPool(host='places.googleapis.com', port=443): Max retries exceeded with url: /v1/places:searchText (Caused by NameResolutionError(\"HTTPSConnection(host='places.googleapis.com', port=443): Failed to resolve 'places.googleapis.com' ([Errno 8] nodename nor servname provided, or not known)\"))",
+          "elapsed": 0.0,
+          "field_sources": {},
+          "fields_filled": [],
           "step": "Google Places",
-          "type": "enrich_step_done"
+          "type": "enrich_step_error"
         },
         {
           "detail": "No real Google place ID available.",
@@ -1024,69 +1004,55 @@
           "type": "enrich_step_skip"
         },
         {
-          "detail": "Lead already has a website, or no recovery providers configured.",
-          "elapsed": 0.0,
+          "detail": "No verified website/domain found. Rejected candidates: domain_guess:https://www.seebiz.com, domain_guess:https://www.seebiz.net, domain_guess:https://www.seebiz.org, domain_guess:https://www.seebizus.com, domain_guess:https://www.seebizus.net",
+          "elapsed": 0.1,
           "field_sources": {},
           "fields_filled": [],
           "step": "Domain recovery",
           "type": "enrich_step_skip"
         },
         {
-          "detail": null,
-          "elapsed": 9.8,
-          "field_sources": {
-            "company_description": "direct",
-            "company_email": "direct",
-            "services_offered": "direct",
-            "year_established": "direct"
-          },
-          "fields_filled": [
-            "company_email",
-            "company_description",
-            "year_established",
-            "services_offered"
-          ],
+          "detail": "No website available to scrape, or no scraper fallback is configured.",
+          "elapsed": 0.0,
+          "field_sources": {},
+          "fields_filled": [],
           "step": "Website scrape",
-          "type": "enrich_step_done"
+          "type": "enrich_step_skip"
+        },
+        {
+          "detail": "No website/domain available for owner-contact lookup.",
+          "elapsed": 0.0,
+          "field_sources": {},
+          "fields_filled": [],
+          "step": "Hunter.io",
+          "type": "enrich_step_skip"
         },
         {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 3.7,
+          "elapsed": 0.0,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
           "type": "enrich_step_skip"
         },
         {
-          "detail": "Step ran but produced no new fields.",
-          "elapsed": 4.6,
+          "detail": "Apollo: HTTPSConnectionPool(host='x402.orth.sh', port=443): Max retries exceeded with url: /apollo/api/v1/people/match (Caused by NameResolutionError(\"HTTPSConnection(host='x402.orth.sh', port=443): Failed to resolve 'x402.orth.sh' ([Errno 8] nodename nor servname provided, or not known)\"))",
+          "elapsed": 0.0,
           "field_sources": {},
           "fields_filled": [],
           "step": "Apollo",
-          "type": "enrich_step_done"
-        },
-        {
-          "detail": null,
-          "elapsed": 6.0,
-          "field_sources": {
-            "owner_email": "hunter"
-          },
-          "fields_filled": [
-            "owner_email"
-          ],
-          "step": "Hunter.io",
-          "type": "enrich_step_done"
-        },
-        {
-          "detail": "Sixtyfour enrich-company: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)",
-          "elapsed": 90.1,
-          "field_sources": {},
-          "fields_filled": [],
-          "step": "Sixtyfour",
           "type": "enrich_step_error"
         },
         {
-          "detail": "Owner email follow-up skipped \u2014 truthful owner_email already filled",
+          "detail": "Phone provider skipped \u2014 no verified domain",
+          "elapsed": 0.0,
+          "field_sources": {},
+          "fields_filled": [],
+          "step": "Sixtyfour",
+          "type": "enrich_step_skip"
+        },
+        {
+          "detail": "Owner email follow-up skipped \u2014 no verified domain",
           "elapsed": 0.0,
           "field_sources": {},
           "fields_filled": [],
@@ -1119,22 +1085,25 @@
         },
         {
           "detail": null,
-          "elapsed": 1.1,
+          "elapsed": 3.5,
           "field_sources": {
-            "review_summary": "claude_inferred"
+            "company_description": "claude_inferred",
+            "services_offered": "claude_inferred"
           },
           "fields_filled": [
-            "review_summary"
+            "services_offered",
+            "company_description"
           ],
           "step": "Claude failsafe",
           "type": "enrich_step_done"
         }
       ],
       "tier": null,
-      "website": "https://www.seebiz.com/",
+      "website": null,
       "why_missing": {
-        "owner_name": "Sixtyfour errored: Sixtyfour enrich-company: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)",
-        "owner_phone": "Sixtyfour errored: Sixtyfour enrich-company: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)"
+        "owner_email": "Apollo errored: Apollo: HTTPSConnectionPool(host='x402.orth.sh', port=443): Max retries exceeded with url: /apollo/api/v1/people/match (Caused by NameResolutionError(\"HTTPSConnection(host='x402.orth.sh', port=443): Failed to resolve 'x402.orth.sh' ([Errno 8] nodename nor servname provided, or not known)\"))",
+        "owner_name": "Apollo errored: Apollo: HTTPSConnectionPool(host='x402.orth.sh', port=443): Max retries exceeded with url: /apollo/api/v1/people/match (Caused by NameResolutionError(\"HTTPSConnection(host='x402.orth.sh', port=443): Failed to resolve 'x402.orth.sh' ([Errno 8] nodename nor servname provided, or not known)\"))",
+        "owner_phone": "Apollo errored: Apollo: HTTPSConnectionPool(host='x402.orth.sh', port=443): Max retries exceeded with url: /apollo/api/v1/people/match (Caused by NameResolutionError(\"HTTPSConnection(host='x402.orth.sh', port=443): Failed to resolve 'x402.orth.sh' ([Errno 8] nodename nor servname provided, or not known)\"))"
       }
     },
     {
@@ -1165,7 +1134,7 @@
       "step_outcomes": [
         {
           "detail": null,
-          "elapsed": 0.6,
+          "elapsed": 4.2,
           "field_sources": {
             "address": "google_places",
             "company": "google_places",
@@ -1176,11 +1145,11 @@
           },
           "fields_filled": [
             "company_phone",
+            "google_maps_url",
+            "company",
             "website",
             "address",
-            "google_maps_url",
-            "google_place_id",
-            "company"
+            "google_place_id"
           ],
           "step": "Google Places",
           "type": "enrich_step_done"
@@ -1203,7 +1172,7 @@
         },
         {
           "detail": "No website available to scrape, or no scraper fallback is configured.",
-          "elapsed": 4.6,
+          "elapsed": 6.9,
           "field_sources": {},
           "fields_filled": [],
           "step": "Website scrape",
@@ -1211,7 +1180,7 @@
         },
         {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 3.8,
+          "elapsed": 4.0,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
@@ -1219,7 +1188,7 @@
         },
         {
           "detail": null,
-          "elapsed": 4.6,
+          "elapsed": 4.8,
           "field_sources": {
             "company_description": "apollo",
             "company_phone": "apollo",
@@ -1230,20 +1199,20 @@
             "year_established": "apollo"
           },
           "fields_filled": [
-            "employee_count",
-            "company_phone",
-            "services_offered",
-            "revenue_estimate",
-            "facebook_url",
             "company_description",
-            "year_established"
+            "services_offered",
+            "year_established",
+            "company_phone",
+            "facebook_url",
+            "revenue_estimate",
+            "employee_count"
           ],
           "step": "Apollo",
           "type": "enrich_step_done"
         },
         {
           "detail": null,
-          "elapsed": 5.5,
+          "elapsed": 5.6,
           "field_sources": {
             "key_staff": "hunter",
             "owner_email": "hunter",
@@ -1251,17 +1220,17 @@
             "owner_name": "hunter"
           },
           "fields_filled": [
-            "owner_linkedin",
+            "key_staff",
             "owner_email",
-            "owner_name",
-            "key_staff"
+            "owner_linkedin",
+            "owner_name"
           ],
           "step": "Hunter.io",
           "type": "enrich_step_done"
         },
         {
-          "detail": "Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.5,
+          "detail": "Sixtyfour find-phone: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)",
+          "elapsed": 514.1,
           "field_sources": {},
           "fields_filled": [],
           "step": "Sixtyfour",
@@ -1301,13 +1270,11 @@
         },
         {
           "detail": null,
-          "elapsed": 1.1,
+          "elapsed": 0.8,
           "field_sources": {
-            "certifications": "claude_inferred",
-            "review_summary": "claude_inferred"
+            "certifications": "claude_inferred"
           },
           "fields_filled": [
-            "review_summary",
             "certifications"
           ],
           "step": "Claude failsafe",
@@ -1317,16 +1284,14 @@
       "tier": null,
       "website": "https://thomassci.com/",
       "why_missing": {
-        "owner_phone": "Sixtyfour errored: Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run"
+        "owner_phone": "Sixtyfour errored: Sixtyfour find-phone: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)"
       }
     },
     {
       "city": "Los Angeles",
       "company": "Elevated Equipment Supply",
       "lead_id": 8,
-      "missing_truthful": [
-        "owner_phone"
-      ],
+      "missing_truthful": [],
       "owner_fields": {
         "owner_email": {
           "source": "hunter",
@@ -1339,9 +1304,9 @@
           "value": "John Canett"
         },
         "owner_phone": {
-          "source": "none",
-          "truthful": false,
-          "value": null
+          "source": "sixtyfour",
+          "truthful": true,
+          "value": "+13233036855"
         }
       },
       "state": "California",
@@ -1364,7 +1329,7 @@
         },
         {
           "detail": null,
-          "elapsed": 31.5,
+          "elapsed": 15.3,
           "field_sources": {
             "website": "openmart"
           },
@@ -1376,7 +1341,7 @@
         },
         {
           "detail": null,
-          "elapsed": 6.3,
+          "elapsed": 5.7,
           "field_sources": {
             "company_description": "direct",
             "company_email": "direct",
@@ -1385,18 +1350,36 @@
             "services_offered": "direct"
           },
           "fields_filled": [
-            "company_phone",
-            "services_offered",
             "company_email",
             "company_description",
+            "company_phone",
+            "services_offered",
             "facebook_url"
           ],
           "step": "Website scrape",
           "type": "enrich_step_done"
         },
         {
+          "detail": null,
+          "elapsed": 3.9,
+          "field_sources": {
+            "key_staff": "hunter",
+            "owner_email": "hunter",
+            "owner_linkedin": "hunter",
+            "owner_name": "hunter"
+          },
+          "fields_filled": [
+            "key_staff",
+            "owner_email",
+            "owner_linkedin",
+            "owner_name"
+          ],
+          "step": "Hunter.io",
+          "type": "enrich_step_done"
+        },
+        {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 2.6,
+          "elapsed": 4.8,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
@@ -1404,7 +1387,7 @@
         },
         {
           "detail": null,
-          "elapsed": 2.7,
+          "elapsed": 5.5,
           "field_sources": {
             "company_description": "apollo",
             "company_phone": "apollo",
@@ -1413,40 +1396,26 @@
             "year_established": "apollo"
           },
           "fields_filled": [
-            "employee_count",
-            "company_phone",
-            "services_offered",
             "company_description",
-            "year_established"
+            "services_offered",
+            "year_established",
+            "company_phone",
+            "employee_count"
           ],
           "step": "Apollo",
           "type": "enrich_step_done"
         },
         {
           "detail": null,
-          "elapsed": 3.0,
+          "elapsed": 11.8,
           "field_sources": {
-            "key_staff": "hunter",
-            "owner_email": "hunter",
-            "owner_linkedin": "hunter",
-            "owner_name": "hunter"
+            "owner_phone": "sixtyfour"
           },
           "fields_filled": [
-            "owner_linkedin",
-            "owner_email",
-            "owner_name",
-            "key_staff"
+            "owner_phone"
           ],
-          "step": "Hunter.io",
-          "type": "enrich_step_done"
-        },
-        {
-          "detail": "Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.5,
-          "field_sources": {},
-          "fields_filled": [],
           "step": "Sixtyfour",
-          "type": "enrich_step_error"
+          "type": "enrich_step_done"
         },
         {
           "detail": "Owner email follow-up skipped \u2014 truthful owner_email already filled",
@@ -1482,7 +1451,7 @@
         },
         {
           "detail": "Step ran but produced no new fields.",
-          "elapsed": 0.9,
+          "elapsed": 1.7,
           "field_sources": {},
           "fields_filled": [],
           "step": "Claude failsafe",
@@ -1491,34 +1460,28 @@
       ],
       "tier": null,
       "website": "http://elevatedequipmentsupply.com",
-      "why_missing": {
-        "owner_phone": "Sixtyfour errored: Sixtyfour find-phone: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run"
-      }
+      "why_missing": {}
     },
     {
       "city": "Chatsworth",
       "company": "Exhart",
       "lead_id": 9,
-      "missing_truthful": [
-        "owner_name",
-        "owner_email",
-        "owner_phone"
-      ],
+      "missing_truthful": [],
       "owner_fields": {
         "owner_email": {
-          "source": "company_fallback",
-          "truthful": false,
-          "value": "support@exhart.com"
+          "source": "hunter",
+          "truthful": true,
+          "value": "tracy@makoenviro.com"
         },
         "owner_name": {
-          "source": "none",
-          "truthful": false,
-          "value": null
+          "source": "hunter",
+          "truthful": true,
+          "value": "Tracy Bontz"
         },
         "owner_phone": {
-          "source": "none",
-          "truthful": false,
-          "value": null
+          "source": "sixtyfour",
+          "truthful": true,
+          "value": "12817444562"
         }
       },
       "state": "California",
@@ -1541,9 +1504,9 @@
         },
         {
           "detail": null,
-          "elapsed": 2.5,
+          "elapsed": 47.6,
           "field_sources": {
-            "website": "domain_guess"
+            "website": "openmart"
           },
           "fields_filled": [
             "website"
@@ -1553,56 +1516,84 @@
         },
         {
           "detail": null,
-          "elapsed": 6.4,
+          "elapsed": 8.3,
           "field_sources": {
             "company_description": "direct",
             "company_email": "direct",
             "company_phone": "direct",
-            "services_offered": "direct"
+            "services_offered": "direct",
+            "year_established": "direct"
           },
           "fields_filled": [
             "company_email",
-            "company_phone",
             "company_description",
-            "services_offered"
+            "company_phone",
+            "services_offered",
+            "year_established"
           ],
           "step": "Website scrape",
           "type": "enrich_step_done"
         },
         {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 0.6,
+          "elapsed": 3.5,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
           "type": "enrich_step_skip"
         },
         {
-          "detail": "Hunter: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.6,
-          "field_sources": {},
-          "fields_filled": [],
-          "step": "Hunter.io",
-          "type": "enrich_step_error"
-        },
-        {
-          "detail": "Apollo: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.6,
-          "field_sources": {},
-          "fields_filled": [],
+          "detail": null,
+          "elapsed": 4.3,
+          "field_sources": {
+            "company_description": "apollo",
+            "company_phone": "apollo",
+            "employee_count": "apollo",
+            "services_offered": "apollo",
+            "year_established": "apollo"
+          },
+          "fields_filled": [
+            "company_description",
+            "services_offered",
+            "year_established",
+            "company_phone",
+            "employee_count"
+          ],
           "step": "Apollo",
-          "type": "enrich_step_error"
+          "type": "enrich_step_done"
         },
         {
-          "detail": "Sixtyfour enrich-company: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.6,
-          "field_sources": {},
-          "fields_filled": [],
+          "detail": null,
+          "elapsed": 5.1,
+          "field_sources": {
+            "key_staff": "hunter",
+            "owner_email": "hunter",
+            "owner_linkedin": "hunter",
+            "owner_name": "hunter"
+          },
+          "fields_filled": [
+            "key_staff",
+            "owner_email",
+            "owner_linkedin",
+            "owner_name"
+          ],
+          "step": "Hunter.io",
+          "type": "enrich_step_done"
+        },
+        {
+          "detail": null,
+          "elapsed": 25.3,
+          "field_sources": {
+            "owner_phone": "sixtyfour"
+          },
+          "fields_filled": [
+            "owner_phone"
+          ],
           "step": "Sixtyfour",
-          "type": "enrich_step_error"
+          "type": "enrich_step_done"
         },
         {
-          "detail": "Owner email follow-up skipped \u2014 no grounded owner or senior decision-maker name",
+          "detail": "Owner email follow-up skipped \u2014 truthful owner_email already filled",
           "elapsed": 0.0,
           "field_sources": {},
           "fields_filled": [],
@@ -1626,28 +1617,22 @@
           "type": "enrich_step_skip"
         },
         {
-          "detail": null,
+          "detail": "No company email or phone available to reuse.",
           "elapsed": 0.0,
-          "field_sources": {
-            "owner_email": "company_fallback"
-          },
-          "fields_filled": [
-            "owner_email"
-          ],
+          "field_sources": {},
+          "fields_filled": [],
           "step": "Company fallback",
-          "type": "enrich_step_done"
+          "type": "enrich_step_skip"
         },
         {
           "detail": null,
-          "elapsed": 1.3,
+          "elapsed": 1.5,
           "field_sources": {
-            "facebook_url": "claude_inferred",
-            "review_summary": "claude_inferred",
-            "yelp_url": "claude_inferred"
+            "certifications": "claude_inferred",
+            "review_summary": "claude_inferred"
           },
           "fields_filled": [
-            "facebook_url",
-            "yelp_url",
+            "certifications",
             "review_summary"
           ],
           "step": "Claude failsafe",
@@ -1655,12 +1640,8 @@
         }
       ],
       "tier": null,
-      "website": "https://www.exhart.com",
-      "why_missing": {
-        "owner_email": "owner_email exists but source 'company_fallback' is not counted as truthful owner contact.",
-        "owner_name": "Sixtyfour errored: Sixtyfour enrich-company: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-        "owner_phone": "Sixtyfour errored: Sixtyfour enrich-company: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run"
-      }
+      "website": "http://makoenviro.com",
+      "why_missing": {}
     },
     {
       "city": "Irvine",
@@ -1692,7 +1673,7 @@
       "step_outcomes": [
         {
           "detail": null,
-          "elapsed": 0.6,
+          "elapsed": 0.7,
           "field_sources": {
             "address": "google_places",
             "company": "google_places",
@@ -1705,13 +1686,13 @@
           },
           "fields_filled": [
             "company_phone",
+            "rating",
             "google_maps_url",
             "google_place_id",
-            "company",
             "website",
+            "company",
             "address",
-            "review_count",
-            "rating"
+            "review_count"
           ],
           "step": "Google Places",
           "type": "enrich_step_done"
@@ -1734,7 +1715,7 @@
         },
         {
           "detail": null,
-          "elapsed": 18.2,
+          "elapsed": 21.4,
           "field_sources": {
             "company_description": "direct",
             "company_email": "direct",
@@ -1743,40 +1724,56 @@
           },
           "fields_filled": [
             "company_email",
-            "company_description",
+            "services_offered",
             "year_established",
-            "services_offered"
+            "company_description"
           ],
           "step": "Website scrape",
           "type": "enrich_step_done"
         },
         {
-          "detail": "Hunter: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.5,
+          "detail": null,
+          "elapsed": 3.9,
+          "field_sources": {
+            "company_description": "apollo",
+            "company_phone": "apollo",
+            "employee_count": "apollo",
+            "facebook_url": "apollo",
+            "revenue_estimate": "apollo",
+            "services_offered": "apollo",
+            "year_established": "apollo"
+          },
+          "fields_filled": [
+            "company_description",
+            "services_offered",
+            "year_established",
+            "company_phone",
+            "facebook_url",
+            "revenue_estimate",
+            "employee_count"
+          ],
+          "step": "Apollo",
+          "type": "enrich_step_done"
+        },
+        {
+          "detail": "Step ran but produced no new fields.",
+          "elapsed": 5.1,
           "field_sources": {},
           "fields_filled": [],
           "step": "Hunter.io",
-          "type": "enrich_step_error"
-        },
-        {
-          "detail": "Apollo: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.5,
-          "field_sources": {},
-          "fields_filled": [],
-          "step": "Apollo",
-          "type": "enrich_step_error"
+          "type": "enrich_step_done"
         },
         {
           "detail": "Openmart company enrich returned no owner contact",
-          "elapsed": 0.6,
+          "elapsed": 5.6,
           "field_sources": {},
           "fields_filled": [],
           "step": "Openmart company enrich",
           "type": "enrich_step_skip"
         },
         {
-          "detail": "Sixtyfour enrich-company: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-          "elapsed": 0.5,
+          "detail": "Sixtyfour enrich-company: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)",
+          "elapsed": 90.1,
           "field_sources": {},
           "fields_filled": [],
           "step": "Sixtyfour",
@@ -1820,20 +1817,16 @@
         },
         {
           "detail": null,
-          "elapsed": 2.0,
+          "elapsed": 1.8,
           "field_sources": {
             "certifications": "claude_inferred",
-            "employee_count": "claude_inferred",
-            "facebook_url": "claude_inferred",
             "review_summary": "claude_inferred",
             "yelp_url": "claude_inferred"
           },
           "fields_filled": [
-            "employee_count",
             "certifications",
             "yelp_url",
-            "review_summary",
-            "facebook_url"
+            "review_summary"
           ],
           "step": "Claude failsafe",
           "type": "enrich_step_done"
@@ -1843,8 +1836,8 @@
       "website": "http://storamericastorage.com/",
       "why_missing": {
         "owner_email": "owner_email exists but source 'company_fallback' is not counted as truthful owner contact.",
-        "owner_name": "Sixtyfour errored: Sixtyfour enrich-company: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run",
-        "owner_phone": "Sixtyfour errored: Sixtyfour enrich-company: 402 Client Error: Payment Required for url: https://api.orthogonal.com/v1/run"
+        "owner_name": "Sixtyfour errored: Sixtyfour enrich-company: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)",
+        "owner_phone": "Sixtyfour errored: Sixtyfour enrich-company: HTTPSConnectionPool(host='api.orthogonal.com', port=443): Read timed out. (read timeout=90)"
       }
     }
   ],
@@ -1860,6 +1853,6 @@
   },
   "mode": "memory",
   "remaining_count": 10,
-  "run_id": "memory-20260508T144539Z",
+  "run_id": "memory-20260508T222244Z",
   "status": "completed"
 }

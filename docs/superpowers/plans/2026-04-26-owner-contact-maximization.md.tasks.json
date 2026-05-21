@@ -1,6 +1,6 @@
 {
   "planPath": "docs/superpowers/plans/2026-04-26-owner-contact-maximization.md",
-  "lastUpdated": "2026-05-08T14:32:36Z",
+  "lastUpdated": "2026-05-08T23:02:23Z",
   "statusLegend": {
     "completed": "Implemented and verified locally or by benchmark.",
     "in_progress": "Current active work.",
@@ -65,7 +65,7 @@
       "id": 10,
       "title": "Improve phone fallback for any grounded owner row where current providers return no phone",
       "status": "pending",
-      "notes": "General case: owner/senior decision-maker name and domain/email exist, but owner_phone is empty after Apollo, Hunter, and Sixtyfour. Regression example only: KWI. Do not use company_phone as owner_phone; any new strategy must be source-attributed and benchmarked."
+      "notes": "General case: owner/senior decision-maker name and domain/email exist, but owner_phone is empty after Apollo, Hunter, and Sixtyfour. Regression example only: Lead A. Do not use company_phone as owner_phone; any new strategy must be source-attributed and benchmarked."
     },
     {
       "id": 11,
@@ -77,13 +77,13 @@
       "id": 12,
       "title": "Scale benchmarks beyond tiny slices",
       "status": "in_progress",
-      "notes": "5-row wholesale memory benchmark improved to owner_name 5/5, owner_email 4/5, owner_phone 4/5. Ask explicit approval before running the 10-row wholesale benchmark because it sends new CSV rows to external enrichment providers."
+      "notes": "10-row wholesale memory benchmark completed with owner_name 8/10, owner_email 7/10, owner_phone 6/10, but provider DNS failures and Sixtyfour timeouts degraded the run. Re-run 10-row under clean provider connectivity before scaling to 20 rows."
     }
   ],
   "latestBenchmarks": [
     {
       "label": "owner-contact-short-3-person-match-guard-memory",
-      "csv": "/Users/neoudhaile/Desktop/simple tier/short.csv",
+      "csv": "/path/to/csvs/short.csv",
       "output": "docs/superpowers/plans/benchmarks/20260508T134036Z-owner-contact-short-3-person-match-guard-memory-run-memory-20260508T133816Z.json",
       "owner_name_truthful": "3/3",
       "owner_email_truthful": "3/3",
@@ -91,11 +91,20 @@
     },
     {
       "label": "owner-contact-wholesale-short-5-next-memory",
-      "csv": "/Users/neoudhaile/Desktop/simple tier/Wholesale_Distribution_short.csv",
+      "csv": "/path/to/csvs/Wholesale_Distribution_short.csv",
       "output": "docs/superpowers/plans/benchmarks/20260508T143236Z-owner-contact-wholesale-short-5-next-memory-run-memory-20260508T142729Z.json",
       "owner_name_truthful": "5/5",
       "owner_email_truthful": "4/5",
       "owner_phone_truthful": "4/5"
+    },
+    {
+      "label": "owner-contact-wholesale-short-10-memory",
+      "csv": "/path/to/csvs/Wholesale_Distribution_short.csv",
+      "output": "docs/superpowers/plans/benchmarks/20260508T230146Z-owner-contact-wholesale-short-10-memory-run-memory-20260508T222244Z.json",
+      "owner_name_truthful": "8/10",
+      "owner_email_truthful": "7/10",
+      "owner_phone_truthful": "6/10",
+      "notes": "Degraded by provider DNS failures and Sixtyfour timeouts; directional only."
     }
   ]
 }

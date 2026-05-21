@@ -95,14 +95,14 @@ Original short 3-row:
 - owner_name: 3/3 truthful
 - owner_email: 3/3 truthful
 - owner_phone: 2/3 truthful
-- miss: KWI owner phone
+- miss: Lead A owner phone
 
 Wholesale short 5-row:
 
 - owner_name: 4/5 truthful
 - owner_email: 3/5 truthful
 - owner_phone: 4/5 truthful
-- misses: Raquel Confections domain recovery; Coast to Coast owner email
+- misses: Lead F Confections domain recovery; Lead B owner email
 
 Benchmark details are in:
 
@@ -133,7 +133,7 @@ No-DB benchmark:
 ```bash
 set -a; source .env; set +a
 venv/bin/python scripts/owner_contact_benchmark.py \
-  --csv "/Users/neoudhaile/Desktop/simple tier/Wholesale_Distribution_short.csv" \
+  --csv "/path/to/csvs/Wholesale_Distribution_short.csv" \
   --limit 5 \
   --label owner-contact-wholesale-short-5-baseline-memory \
   --mode memory

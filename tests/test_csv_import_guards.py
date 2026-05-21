@@ -77,7 +77,7 @@ def test_import_csv_parses_full_address_with_country_before_zip():
 
     csv_text = (
         'Name,Address\n'
-        '"Coast to Coast Business Equipment","8 Vanderbilt, Irvine, California, United States, 92618"\n'
+        '"Lead B Inc.","8 Vanderbilt, Irvine, California, United States, 92618"\n'
     )
 
     captured = {}

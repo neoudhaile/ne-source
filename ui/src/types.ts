@@ -52,6 +52,7 @@ export interface PipelineEvent {
   // insufficient funds
   balance?: number
   estimated_cost?: number
+  provider?: 'x402' | 'orthogonal'
 }
 
 export interface RunRecord {

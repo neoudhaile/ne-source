@@ -1862,8 +1862,11 @@ def _run_step(step_key, lead, enriched, meta, emit, company):
         'company': company,
         'step': step_name,
     })
+    from pipeline.orthogonal import is_insufficient_balance as _orth_is_insufficient
+
     keys_before = set(enriched.keys())
     was_insufficient = _x402_insufficient
+    was_orth_insufficient = _orth_is_insufficient()
     start = time.time()
     try:
         cost = step_fn(lead, enriched, meta)
@@ -1924,7 +1927,16 @@ def _run_step(step_key, lead, enriched, meta, emit, company):
             balance = check_x402_balance()
             emit({
                 'type': 'insufficient_funds',
+                'provider': 'x402',
+                'balance': round(balance, 4),
                 'message': f"get ur money up — x402 payment failed. Balance: ${balance:.2f}",
+            })
+        # Emit insufficient_funds the first time Orthogonal rejects for balance/credits.
+        if _orth_is_insufficient() and not was_orth_insufficient:
+            emit({
+                'type': 'insufficient_funds',
+                'provider': 'orthogonal',
+                'message': str(e) or 'Orthogonal credits exhausted',
             })
         return 0.0
 

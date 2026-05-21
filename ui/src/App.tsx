@@ -22,7 +22,7 @@ export default function App() {
   const [uploading, setUploading] = useState(false)
   const [togglingPause, setTogglingPause] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [fundsAlert, setFundsAlert] = useState<{ balance: number; estimated_cost: number } | null>(null)
+  const [fundsAlert, setFundsAlert] = useState<PipelineEvent | null>(null)
   const fundsDismissedRef = useRef(false)
 
   const { events, isRunning, connect, activeRunIdRef } = usePipelineSocket()
@@ -49,12 +49,13 @@ export default function App() {
 
   useEffect(() => {
     if (fundsDismissedRef.current) return
+    if (fundsAlert) return
     const fundsEvent = events.find(e => e.type === 'insufficient_funds')
-    if (fundsEvent && fundsEvent.balance !== undefined && fundsEvent.estimated_cost !== undefined && !fundsAlert) {
-      setFundsAlert({ balance: fundsEvent.balance, estimated_cost: fundsEvent.estimated_cost })
+    if (fundsEvent) {
+      setFundsAlert(fundsEvent)
       pauseRun().then(() => setStatus(s => ({ ...s, is_paused: true }))).catch(() => {})
     }
-  }, [events])
+  }, [events, fundsAlert])
 
   async function handleRun() {
     setTriggering(true)
@@ -263,24 +264,48 @@ export default function App() {
             <div className="text-4xl">💸</div>
             <h2 className="text-xl font-bold text-red-400">get ur money up</h2>
             <p className="text-gray-300">
-              You don't have enough USDC in your Base wallet to complete this run.
+              {fundsAlert.provider === 'orthogonal'
+                ? 'Your Orthogonal account is out of credits. Top up to keep enrichment going.'
+                : "You don't have enough USDC in your Base wallet to complete this run."}
             </p>
             <div className="bg-gray-800 rounded-lg p-4 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-400">Balance:</span>
-                <span className="text-red-400 font-mono">${fundsAlert.balance.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400">Estimated need:</span>
-                <span className="text-white font-mono">~${fundsAlert.estimated_cost.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400">Wallet:</span>
-                <span className="text-gray-500 font-mono text-xs">0x254f...FBC1</span>
-              </div>
+              {fundsAlert.provider === 'orthogonal' ? (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Provider:</span>
+                    <span className="text-white">Orthogonal</span>
+                  </div>
+                  {fundsAlert.message && (
+                    <div className="text-left text-gray-400 text-xs break-words">
+                      {fundsAlert.message}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  {fundsAlert.balance !== undefined && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Balance:</span>
+                      <span className="text-red-400 font-mono">${fundsAlert.balance.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {fundsAlert.estimated_cost !== undefined && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Estimated need:</span>
+                      <span className="text-white font-mono">~${fundsAlert.estimated_cost.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Wallet:</span>
+                    <span className="text-gray-500 font-mono text-xs">0x254f...FBC1</span>
+                  </div>
+                </>
+              )}
             </div>
             <p className="text-gray-500 text-xs">
-              Fund your wallet or continue with partial enrichment.
+              {fundsAlert.provider === 'orthogonal'
+                ? 'Top up your Orthogonal credits or continue with partial enrichment.'
+                : 'Fund your wallet or continue with partial enrichment.'}
             </p>
             <div className="flex gap-3 justify-center mt-2">
               <button

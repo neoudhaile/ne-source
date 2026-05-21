@@ -19,6 +19,10 @@ from pipeline.db import (
 from pipeline.scraper import search_businesses, API_PAGE_SIZE
 from pipeline.normalize import normalize_lead
 from pipeline.enrichment import enrich_lead, check_x402_balance, reset_x402_flag
+from pipeline.orthogonal import (
+    has_api_key as _orth_has_api_key,
+    reset_insufficient_balance as _orth_reset_insufficient_balance,
+)
 from pipeline.notion import export_leads_to_notion
 from pipeline.tiering import tier_leads
 
@@ -105,6 +109,7 @@ def run_pipeline(emit=None, run_id=None, wait_if_paused=None):
     if emit is None:
         emit = lambda e: None
     reset_x402_flag()
+    _orth_reset_insufficient_balance()
 
     conn = get_connection()
     inserted_total = 0
@@ -225,12 +230,16 @@ def run_pipeline(emit=None, run_id=None, wait_if_paused=None):
         total_cost = 0.0
 
         # ── Pre-flight balance check ──────────────────────────────────────
+        # Only meaningful when paying via x402 on Base. Orthogonal has no
+        # public balance endpoint, so we detect insufficient credits reactively
+        # from the first real API error (see pipeline/orthogonal.py).
         estimated_cost = len(inserted_ids) * 0.003
-        if estimated_cost > 0:
+        if estimated_cost > 0 and not _orth_has_api_key():
             balance = check_x402_balance()
             if balance < estimated_cost:
                 emit({
                     'type': 'insufficient_funds',
+                    'provider': 'x402',
                     'balance': round(balance, 4),
                     'estimated_cost': round(estimated_cost, 2),
                     'message': f"get ur money up — you don't have enough USDC in your Base wallet. Balance: ${balance:.2f}, need ~${estimated_cost:.2f}",
@@ -300,6 +309,7 @@ def run_csv_pipeline(lead_ids: list[int], emit=None, run_id=None, wait_if_paused
     if emit is None:
         emit = lambda e: None
     reset_x402_flag()
+    _orth_reset_insufficient_balance()
 
     total_cost = 0.0
 
@@ -356,12 +366,15 @@ def run_csv_pipeline(lead_ids: list[int], emit=None, run_id=None, wait_if_paused
 
         # ── Enrich stage ───────────────────────────────────────────────────
         # ── Pre-flight balance check ──────────────────────────────────────
+        # Only meaningful when paying via x402 on Base. Orthogonal has no
+        # public balance endpoint, so we detect insufficient credits reactively.
         estimated_cost = len(lead_ids) * 0.003
-        if estimated_cost > 0:
+        if estimated_cost > 0 and not _orth_has_api_key():
             balance = check_x402_balance()
             if balance < estimated_cost:
                 emit({
                     'type': 'insufficient_funds',
+                    'provider': 'x402',
                     'balance': round(balance, 4),
                     'estimated_cost': round(estimated_cost, 2),
                     'message': f"get ur money up — you don't have enough USDC in your Base wallet. Balance: ${balance:.2f}, need ~${estimated_cost:.2f}",

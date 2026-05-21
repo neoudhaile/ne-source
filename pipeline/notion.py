@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 import requests
 from dotenv import load_dotenv
@@ -53,15 +54,48 @@ def _rich_text(value) -> dict:
     return {'rich_text': [{'text': {'content': _truncate(value)}}]}
 
 
-def _industry_select_name(value: str | None) -> str | None:
-    if not value:
-        return None
-    normalized = str(value).strip().lower()
-    if normalized == 'car wash':
-        return 'Car Wash'
-    if 'insurance' in normalized:
-        return 'Insurance'
-    return 'Other'
+def _format_phone(value) -> str:
+    """
+    Normalize a phone string for display. US 10/11-digit numbers become
+    (XXX) XXX-XXXX; other international numbers are kept as +<digits>;
+    a cell holding multiple numbers (split on '/', ',' or ' or ') is
+    formatted per-number and rejoined with ' / '. Unrecognized shapes
+    pass through unchanged.
+    """
+    raw = str(value or '').strip()
+    if not raw:
+        return ''
+    out = []
+    for part in re.split(r'\s*(?:/|,| or )\s*', raw):
+        part = part.strip()
+        if not part:
+            continue
+        digits = re.sub(r'\D', '', part)
+        is_intl = part.startswith('+')
+        if len(digits) == 11 and digits.startswith('1'):
+            d = digits[1:]
+            out.append(f'({d[0:3]}) {d[3:6]}-{d[6:10]}')
+        elif len(digits) == 10 and not is_intl:
+            out.append(f'({digits[0:3]}) {digits[3:6]}-{digits[6:10]}')
+        elif is_intl:
+            out.append(f'+{digits}')
+        else:
+            out.append(part)
+    return ' / '.join(out)
+
+
+def _clean_maps_url(value) -> str:
+    """
+    Trim a Google Maps URL to its meaningful part: keep only the `cid`
+    parameter when present, dropping tracking blobs like `g_mp=`.
+    """
+    url = str(value or '').strip()
+    if not url:
+        return ''
+    match = re.search(r'[?&]cid=(\d+)', url)
+    if match:
+        return f'https://maps.google.com/?cid={match.group(1)}'
+    return re.sub(r'([?&])g_mp=[^&]*&?', r'\1', url).rstrip('?&')
 
 
 def _parse_meta(meta) -> dict:
@@ -165,27 +199,28 @@ def _background_text(lead: dict) -> str:
     sentences: list[str] = []
     location = ', '.join(part for part in (city, state) if part)
 
-    # Only include company name in opener if we have other background data
+    # Lead with the description when present — it already names the company,
+    # so synthesizing a "<Company> in <Location>." opener just repeats it.
+    # Only synthesize an opener when there is no description to carry it.
     if has_meaningful_background:
-        lead_clauses = [company] if company else []
-        if location:
-            lead_clauses.append(f'in {location}')
-        if lead_clauses:
-            opener = ' '.join(lead_clauses).rstrip('.')
-            if description:
-                sentences.append(f'{opener}. {description.rstrip(".")}.')
-            else:
-                sentences.append(f'{opener}.')
-        elif description:
+        if description:
             sentences.append(description.rstrip('.') + '.')
+        else:
+            opener_clauses = [company] if company else []
+            if location:
+                opener_clauses.append(f'in {location}')
+            if opener_clauses:
+                sentences.append(' '.join(opener_clauses).rstrip('.') + '.')
 
     facts: list[str] = []
     if isinstance(employees, (int, float)) and employees:
         facts.append(f'~{int(employees)} employees')
     if revenue:
-        facts.append(f'revenue estimate {revenue}')
+        facts.append(f'{revenue} revenue')
     if facts:
-        sentences.append(', '.join(facts) + '.')
+        # Phrase as "Estimated …" so the sentence always starts capitalized
+        # without lower-casing tokens like "$1M-$5M" (a plain .capitalize would).
+        sentences.append('Estimated ' + ', '.join(facts) + '.')
 
     if isinstance(services, list) and services:
         joined = ', '.join(str(item) for item in services if item)
@@ -232,9 +267,9 @@ def _lead_to_notion_properties(lead: dict) -> dict:
     if summary:
         props['Summary'] = _rich_text(summary)
 
-    industry_name = _industry_select_name(lead.get('industry'))
-    if industry_name:
-        props['Industry'] = {'select': {'name': industry_name}}
+    industry = str(lead.get('industry') or '').strip()
+    if industry:
+        props['Industry'] = {'select': {'name': industry}}
 
     tier = lead.get('tier')
     if tier in VALID_TIERS:
@@ -266,27 +301,26 @@ def _lead_to_notion_properties(lead: dict) -> dict:
     if owner_email:
         props['Owner Email'] = {'email': str(owner_email)}
 
-    owner_phone = lead.get('owner_phone')
+    owner_phone = _format_phone(lead.get('owner_phone'))
     if owner_phone:
-        props['Owner Phone'] = {'phone_number': str(owner_phone)}
+        props['Owner Phone'] = {'phone_number': owner_phone}
 
     company_email = lead.get('company_email')
     if company_email:
         props['Company Email'] = {'email': str(company_email)}
 
-    company_phone = lead.get('company_phone')
+    company_phone = _format_phone(lead.get('company_phone'))
     if company_phone:
-        props['Company Phone'] = {'phone_number': str(company_phone)}
+        props['Company Phone'] = {'phone_number': company_phone}
 
-    url_map = {
-        'website': 'Website',
-        'owner_linkedin': 'Owner LinkedIn',
-        'google_maps_url': 'Google Maps',
-    }
-    for db_field, notion_field in url_map.items():
+    for db_field, notion_field in (('website', 'Website'), ('owner_linkedin', 'Owner LinkedIn')):
         value = lead.get(db_field)
         if value:
             props[notion_field] = {'url': str(value)}
+
+    maps_url = _clean_maps_url(lead.get('google_maps_url'))
+    if maps_url:
+        props['Google Maps'] = {'url': maps_url}
 
     year_established = lead.get('year_established')
     if year_established is not None:

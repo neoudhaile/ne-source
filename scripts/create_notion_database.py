@@ -95,84 +95,89 @@ def _page_title(page: dict) -> str:
 
 def build_schema() -> dict:
     """
-    27-column CRM schema. System-owned columns are written by
-    pipeline/notion.py; rep-owned columns (Status, Disposition,
-    Last Contacted, Next Action, Next Action Date, Assigned To)
-    are never written by the exporter but exist so reps see them.
-    """
-    return {
-        # Group A — scan / identity (system-owned)
-        'Company': {'title': {}},
-        'Summary': {'rich_text': {}},
-        'Industry': {
-            'select': {
-                'options': [
-                    {'name': 'Car Wash', 'color': 'blue'},
-                    {'name': 'Insurance', 'color': 'green'},
-                    {'name': 'Other', 'color': 'gray'},
-                ]
-            }
-        },
-        'Tier': {
-            'select': {
-                'options': [
-                    {'name': 'tier_1', 'color': 'green'},
-                    {'name': 'tier_2', 'color': 'yellow'},
-                    {'name': 'tier_3', 'color': 'red'},
-                ]
-            }
-        },
-        'Employees': {'number': {'format': 'number'}},
-        'Revenue Estimate': {'rich_text': {}},
-        'Location': {'rich_text': {}},
+    27-column CRM schema, contact-first column order: identity + contact
+    channels lead, then fit signal + summary, then the rep workflow block,
+    then firmographics, links, and provenance.
 
-        # Group B — contact + evidence (system-owned)
+    System-owned columns are written by pipeline/notion.py; rep-owned
+    columns (Status, Disposition, Last Contacted, Next Action, Next Action
+    Date, Assigned To) are never written by the exporter but exist so reps
+    see them. Dict insertion order is the Notion column order.
+    """
+    status = {
+        'select': {
+            'options': [
+                {'name': 'New', 'color': 'gray'},
+                {'name': 'Attempted', 'color': 'yellow'},
+                {'name': 'Connected', 'color': 'blue'},
+                {'name': 'Qualified', 'color': 'green'},
+                {'name': 'Nurture', 'color': 'purple'},
+                {'name': 'Not a Fit', 'color': 'orange'},
+                {'name': 'Disqualified', 'color': 'red'},
+            ]
+        }
+    }
+    disposition = {
+        'select': {
+            'options': [
+                {'name': 'Voicemail', 'color': 'yellow'},
+                {'name': 'No Answer', 'color': 'gray'},
+                {'name': 'Connected — Interested', 'color': 'green'},
+                {'name': 'Callback Requested', 'color': 'blue'},
+                {'name': 'Not Interested', 'color': 'orange'},
+                {'name': 'Wrong Number', 'color': 'red'},
+                {'name': 'Bad Fit', 'color': 'red'},
+            ]
+        }
+    }
+    tier = {
+        'select': {
+            'options': [
+                {'name': 'tier_1', 'color': 'green'},
+                {'name': 'tier_2', 'color': 'yellow'},
+                {'name': 'tier_3', 'color': 'red'},
+            ]
+        }
+    }
+    return {
+        # Identity + contact channels — what a rep needs to dial
+        'Company': {'title': {}},
         'Owner': {'rich_text': {}},
         'Owner Phone': {'phone_number': {}},
         'Owner Email': {'email': {}},
         'Company Phone': {'phone_number': {}},
         'Company Email': {'email': {}},
+
+        # Fit signal + one-line scan
+        'Tier': tier,
+        'Summary': {'rich_text': {}},
+
+        # Rep workflow block (rep-owned — exporter never writes these)
+        'Status': status,
+        'Disposition': disposition,
+        'Last Contacted': {'date': {}},
+        'Next Action': {'rich_text': {}},
+        'Next Action Date': {'date': {}},
+        'Assigned To': {'select': {'options': []}},
+
+        # Firmographics
+        'Employees': {'number': {'format': 'number'}},
+        'Revenue Estimate': {'rich_text': {}},
+        'Location': {'rich_text': {}},
+        'Industry': {'select': {'options': []}},
+
+        # Links
         'Website': {'url': {}},
-        'Google Maps': {'url': {}},
         'Owner LinkedIn': {'url': {}},
+        'Google Maps': {'url': {}},
+
+        # Evidence + provenance
         'Year Established': {'number': {'format': 'number'}},
         'Services': {'rich_text': {}},
         'Source': {'rich_text': {}},
         'Owner Sources': {'rich_text': {}},
         'Notes': {'rich_text': {}},
         'Exported At': {'created_time': {}},
-
-        # Group C — workflow (rep-owned, exporter never writes)
-        'Status': {
-            'select': {
-                'options': [
-                    {'name': 'New', 'color': 'gray'},
-                    {'name': 'Attempted', 'color': 'yellow'},
-                    {'name': 'Connected', 'color': 'blue'},
-                    {'name': 'Qualified', 'color': 'green'},
-                    {'name': 'Nurture', 'color': 'purple'},
-                    {'name': 'Not a Fit', 'color': 'orange'},
-                    {'name': 'Disqualified', 'color': 'red'},
-                ]
-            }
-        },
-        'Disposition': {
-            'select': {
-                'options': [
-                    {'name': 'Voicemail', 'color': 'yellow'},
-                    {'name': 'No Answer', 'color': 'gray'},
-                    {'name': 'Connected — Interested', 'color': 'green'},
-                    {'name': 'Callback Requested', 'color': 'blue'},
-                    {'name': 'Not Interested', 'color': 'orange'},
-                    {'name': 'Wrong Number', 'color': 'red'},
-                    {'name': 'Bad Fit', 'color': 'red'},
-                ]
-            }
-        },
-        'Last Contacted': {'date': {}},
-        'Next Action': {'rich_text': {}},
-        'Next Action Date': {'date': {}},
-        'Assigned To': {'select': {'options': []}},
     }
 
 

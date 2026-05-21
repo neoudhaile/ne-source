@@ -60,10 +60,70 @@ def test_lead_to_notion_properties_full_new_schema():
     assert props['Google Maps']['url'] == 'https://maps.google.com/...'
 
 
-def test_lead_to_notion_properties_maps_unknown_industry_to_other():
-    lead = {'company': 'Test Corp', 'industry': 'Pest Control'}
+def test_lead_to_notion_properties_industry_passthrough():
+    lead = {'company': 'Test Corp', 'industry': 'Wholesale Distribution'}
     props = mod._lead_to_notion_properties(lead)
-    assert props['Industry']['select']['name'] == 'Other'
+    assert props['Industry']['select']['name'] == 'Wholesale Distribution'
+
+
+def test_lead_to_notion_properties_industry_omitted_when_empty():
+    props = mod._lead_to_notion_properties({'company': 'Test Corp'})
+    assert 'Industry' not in props
+
+
+def test_lead_to_notion_properties_phone_normalized():
+    lead = {
+        'company': 'Acme',
+        'owner_phone': '+12814096811',
+        'company_phone': '800.624.9771',
+    }
+    props = mod._lead_to_notion_properties(lead)
+    assert props['Owner Phone']['phone_number'] == '(281) 409-6811'
+    assert props['Company Phone']['phone_number'] == '(800) 624-9771'
+
+
+def test_lead_to_notion_properties_google_maps_cleaned():
+    lead = {
+        'company': 'Acme',
+        'google_maps_url': 'https://maps.google.com/?cid=6591424193823728910&g_mp=CiVnb29nbGUu',
+    }
+    props = mod._lead_to_notion_properties(lead)
+    assert props['Google Maps']['url'] == 'https://maps.google.com/?cid=6591424193823728910'
+
+
+def test_format_phone_us_ten_digit():
+    assert mod._format_phone('(323) 235-7500') == '(323) 235-7500'
+    assert mod._format_phone('3232357500') == '(323) 235-7500'
+
+
+def test_format_phone_us_eleven_digit():
+    assert mod._format_phone('+12814096811') == '(281) 409-6811'
+    assert mod._format_phone('+1 877-540-5588') == '(877) 540-5588'
+
+
+def test_format_phone_international_kept():
+    assert mod._format_phone('+4917644490766') == '+4917644490766'
+
+
+def test_format_phone_multi_number_cell():
+    result = mod._format_phone('+4917644490766 / +4985339186820')
+    assert result == '+4917644490766 / +4985339186820'
+
+
+def test_format_phone_empty_and_unknown():
+    assert mod._format_phone('') == ''
+    assert mod._format_phone(None) == ''
+    assert mod._format_phone('555-1234') == '555-1234'  # 7 digits — passthrough
+
+
+def test_clean_maps_url_extracts_cid():
+    url = 'https://maps.google.com/?cid=14770966306267982556&g_mp=CiVnb29nbGUubWFwcw'
+    assert mod._clean_maps_url(url) == 'https://maps.google.com/?cid=14770966306267982556'
+
+
+def test_clean_maps_url_passthrough_and_empty():
+    assert mod._clean_maps_url('') == ''
+    assert mod._clean_maps_url('https://maps.google.com/place/Acme') == 'https://maps.google.com/place/Acme'
 
 
 def test_lead_to_notion_properties_company_contact_split():
@@ -316,13 +376,30 @@ def test_background_text_full():
         'owner_name': 'Bob',
     }
     text = mod._background_text(lead)
-    assert 'Sparkle Wash' in text
-    assert 'Los Angeles, CA' in text
+    # Description leads the paragraph; company name + location live in their
+    # own columns and are deliberately not repeated in the narrative.
+    assert 'Full-service car wash with detail packages.' in text
     assert '15 employees' in text
     assert '$1M–$5M' in text
     assert 'wash, detail, wax' in text
     assert 'name: hunter' in text
     assert 'phone: sixtyfour' in text
+
+
+def test_background_text_does_not_repeat_company_name():
+    lead = {
+        'company': 'NCIX',
+        'company_description': 'NCIX is a business supplies provider in City of Industry, CA.',
+    }
+    text = mod._background_text(lead)
+    # The company name appears once (via the description), not twice.
+    assert text.count('NCIX') == 1
+
+
+def test_background_text_facts_sentence_is_capitalized():
+    lead = {'company': 'Acme', 'revenue_estimate': '$1M-$5M'}
+    text = mod._background_text(lead)
+    assert 'Estimated $1M-$5M revenue.' in text
 
 
 def test_background_text_drops_empty_clauses():

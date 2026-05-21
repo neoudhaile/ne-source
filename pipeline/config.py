@@ -1,3 +1,9 @@
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
 SEARCH_PROVIDER = 'openmart'
 
 ENRICH_CONCURRENCY = 3
@@ -36,7 +42,7 @@ GEO_RADIUS_MILES = 40
 
 # Notion export
 ENABLE_NOTION_EXPORT = True
-NOTION_DATABASE_ID = ''
+NOTION_DATABASE_ID = os.getenv('NOTION_DATABASE_ID', '').strip()
 
 # Owner-contact benchmark / CSV enrichment domain recovery
 ENABLE_DOMAIN_RECOVERY = True

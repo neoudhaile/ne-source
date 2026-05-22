@@ -1,0 +1,58 @@
+{
+  "_comment": "Regression manifest for the wrong-company enrichment fix. Source: run 65 (pipeline_runs.id=65), smb_leads id 39022-39046, captured by a one-time read-only SELECT on 2026-05-21. Each lead's CSV row in wrong_company_regression.csv carries ONLY pre-enrichment identity (company, address, industry, linkedin) with NO website column, so the enrichment waterfall re-derives the website itself and reproduces the wrong-company injection observed in run 65. forbidden_substrings are matched case-insensitively against every enriched string-valued field. employee_count_max is an inclusive upper bound the enriched employee_count must not exceed. For correct_control leads, must_not_lose lists fields that must remain populated (and coherent) after the fix relative to the pre-fix replay baseline.",
+  "leads": [
+    {
+      "company": "The Vellano Companies",
+      "expectation": "wrong_company_case",
+      "run65_lead_id": 39036,
+      "correct_company_tokens": ["vellano", "companies"],
+      "forbidden_enrichment": {
+        "forbidden_substrings": ["chinohills", "chino hills", "municipal government"]
+      },
+      "notes": "Run 65 enriched this as the City of Chino Hills. Domain recovery (provider=openmart) returned website https://www.chinohills.org; the website scrape then attached a municipal-government company_description and municipal services_offered, and Hunter attached a public-works director (Daniel Bobadilla, dbobadilla@chinohills.org). The real company is a waterworks distributor (LinkedIn company slug: vellano-bros.-inc)."
+    },
+    {
+      "company": "Catalina Material Handling",
+      "expectation": "wrong_company_case",
+      "run65_lead_id": 39044,
+      "correct_company_tokens": ["catalina", "material", "handling"],
+      "forbidden_enrichment": {
+        "forbidden_substrings": ["mhiusa", "dalton"]
+      },
+      "notes": "Run 65 enriched this as Delta Materials Handling, Inc. The 2026-05-21 Phase-5 record run reproduced the same wrong-company bug against a DIFFERENT company (live provider data drifts over time): domain recovery (provider=openmart) returned website https://mhiusa.net, and the scrape + Hunter + Apollo attached Material Handling Inc. (MHI), a lift-truck dealership in Dalton, Georgia, with owner Michael Sain (michaelsain@mhiusa.net). The shared generic words 'material handling' drove the mismatch; the distinctive head token 'Catalina' is absent from 'Material Handling Inc.'. forbidden_substrings track the cassette's actual recorded wrong company: 'mhiusa' (the wrong domain, present in website + owner_email) and 'dalton' (the wrong Georgia location, present in company_description)."
+    },
+    {
+      "company": "Orange County Winwater Works",
+      "expectation": "wrong_company_case",
+      "run65_lead_id": 39046,
+      "correct_company_tokens": ["orange", "county", "winwater", "works"],
+      "forbidden_enrichment": {
+        "forbidden_substrings": ["winsupply"],
+        "employee_count_max": 500
+      },
+      "notes": "Run 65 enriched this as Winsupply, the ~9,500-employee parent brand. Google Places matched the lead to a winsupplyinc.com location page (the page is for Fullerton, not the lead's Anaheim address); the website scrape then attached Winsupply corporate data including company_description, company_email communications@winsupply.com, and employee_count 9500. The acquisition target is the local branch, not the parent corporation."
+    },
+    {
+      "company": "JDH Pacific Inc.",
+      "expectation": "correct_control",
+      "run65_lead_id": 39022,
+      "correct_company_tokens": ["jdh", "pacific"],
+      "forbidden_enrichment": {
+        "forbidden_substrings": []
+      },
+      "must_not_lose": ["owner_name", "owner_email", "website", "company_description", "key_staff"],
+      "notes": "Run 65 enriched this correctly: website jdhpacific.com (Google Places), owner Bill Hurley / billh@jdhpacific.com (Hunter), company_description + services_offered + key_staff from a scrape of the company's own site. The owner_email domain equals the website domain. This control proves the Hunter domain gate does not over-reject a genuine same-domain match."
+    },
+    {
+      "company": "Orange County Thermal Industries Inc.",
+      "expectation": "correct_control",
+      "run65_lead_id": 39041,
+      "correct_company_tokens": ["orange", "county", "thermal", "industries"],
+      "forbidden_enrichment": {
+        "forbidden_substrings": []
+      },
+      "must_not_lose": ["owner_name", "owner_email", "employee_count", "revenue_estimate", "year_established", "website", "company_description"],
+      "notes": "Run 65 enriched this correctly: website teamocti.com (Google Places), owner Joe Olivares / jolivares@teamocti.com (Hunter), and organization fields employee_count=30 / revenue_estimate / year_established from Apollo /people/match. This control proves the Apollo organization gate does not over-reject when Apollo resolved the correct company (Apollo's org domain teamocti.com matches the lead's verified domain). It also shares the generic prefix 'Orange County' with the Winwater wrong-company case, so it doubles as a distinctive-token check."
+    }
+  ]
+}

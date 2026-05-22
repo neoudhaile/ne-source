@@ -1,0 +1,91 @@
+{
+  "pipeline.enrichment._provider_post_json:4c6ff156ccc687c2c3e50b70": {
+    "kind": "result",
+    "value": {
+      "person": {
+        "departments": [],
+        "email": null,
+        "email_domain_catchall": false,
+        "email_status": null,
+        "employment_history": [
+          {
+            "_id": "6a0fb07231522300184fba99",
+            "created_at": null,
+            "current": true,
+            "degree": null,
+            "description": null,
+            "emails": null,
+            "end_date": null,
+            "grade_level": null,
+            "id": "6a0fb07231522300184fba99",
+            "key": "6a0fb07231522300184fba99",
+            "kind": null,
+            "major": null,
+            "org_matched_by_name": null,
+            "organization_id": null,
+            "organization_name": "The Vellano Companies",
+            "raw_address": null,
+            "start_date": null,
+            "title": null,
+            "updated_at": null
+          }
+        ],
+        "extrapolated_email_confidence": null,
+        "facebook_url": null,
+        "first_name": null,
+        "functions": [],
+        "github_url": null,
+        "headline": null,
+        "id": "6a0fb07231522300184fba98",
+        "intent_strength": null,
+        "last_name": null,
+        "linkedin_url": null,
+        "name": "",
+        "organization_id": null,
+        "personal_emails": [],
+        "photo_url": null,
+        "revealed_for_current_team": true,
+        "seniority": null,
+        "show_intent": false,
+        "subdepartments": [],
+        "title": null,
+        "twitter_url": null
+      },
+      "request_id": 3201586058681490400
+    }
+  },
+  "pipeline.enrichment.claude.messages.create:89b5d2ab1e8052ab0209db8b": {
+    "kind": "claude",
+    "value": {
+      "input_tokens": 230,
+      "output_tokens": 151,
+      "text": "```json\n{\n  \"employee_count\": null,\n  \"key_staff\": null,\n  \"year_established\": null,\n  \"services_offered\": [\n    \"Wholesale distribution\",\n    \"Product sourcing\",\n    \"Bulk sales\"\n  ],\n  \"company_description\": \"The Vellano Companies is a wholesale distributor based in Ontario, California, specializing in wholesale product distribution and supply chain services.\",\n  \"revenue_estimate\": null,\n  \"certifications\": null,\n  \"review_summary\": null,\n  \"facebook_url\": null,\n  \"yelp_url\": null\n}\n```"
+    }
+  },
+  "pipeline.enrichment.find_place:d3689a35c7c0263fafd08d28": {
+    "kind": "result",
+    "value": null
+  },
+  "pipeline.enrichment.get_place_details:39ec615e236cbbeda004a8ca": {
+    "kind": "exception",
+    "value": "HTTPError('400 Client Error: Bad Request for url: https://places.googleapis.com/v1/places/BENCH_CI_the-vellano-companies')"
+  },
+  "pipeline.google_search.find_company_website_with_provider:b419238dc180c2523c231f3d": {
+    "kind": "result",
+    "value": [
+      "https://www.chinohills.org",
+      "openmart",
+      [
+        {
+          "provider": "openmart",
+          "reason": "verification_failed",
+          "url": "https://chinohills.org"
+        }
+      ]
+    ]
+  },
+  "pipeline.openmart.enrich_company:e426568a3ee9c73831dd9795": {
+    "kind": "result",
+    "value": {}
+  }
+}

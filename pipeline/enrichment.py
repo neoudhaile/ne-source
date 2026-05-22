@@ -565,6 +565,13 @@ def _step_google_places(lead: dict, enriched: dict, meta: dict) -> float:
             return 0.0
 
     display_name = details.get('displayName') or {}
+    meta.setdefault('__company_match', []).append(_company_match_diag(
+        lead_company=_value(lead, enriched, 'company'),
+        lead_domain=_domain_from_website(_value(lead, enriched, 'website')),
+        provider='google_places',
+        returned_company=display_name.get('text'),
+        returned_domain=_domain_from_website(details.get('websiteUri')),
+    ))
     matched_place_id = details.get('id') or place_id
     existing = None
     if matched_place_id and not str(matched_place_id).startswith('CSV_'):
@@ -648,8 +655,33 @@ def _step_domain_recovery(lead: dict, enriched: dict, meta: dict) -> float:
             meta['__skip_reason'] = 'No verified website/domain found; no business-domain candidates returned.'
         return 0.0
 
+    recovered_domain = _domain_from_website(url)
+    # Company-identity guard: a recovered domain that carries no distinctive
+    # token of the lead company is a wrong-company match — reject it so the
+    # lead keeps no website rather than an unrelated one.
+    if not _website_belongs_to_company(_value(lead, enriched, 'company'), recovered_domain):
+        meta.setdefault('__company_match', []).append(_company_match_diag(
+            lead_company=_value(lead, enriched, 'company'),
+            lead_domain=None,
+            provider=f'domain_recovery:{provider or "unknown"}',
+            returned_company=None,
+            returned_domain=recovered_domain,
+        ))
+        meta['__skip_reason'] = (
+            f'Domain recovery rejected — recovered domain {recovered_domain!r} '
+            f'carries no distinctive token of the lead company.'
+        )
+        return 0.0
+
     enriched['website'] = url
     meta['website'] = {'source': 'domain_recovery', 'provider': provider or 'unknown'}
+    meta.setdefault('__company_match', []).append(_company_match_diag(
+        lead_company=_value(lead, enriched, 'company'),
+        lead_domain=None,
+        provider=f'domain_recovery:{provider or "unknown"}',
+        returned_company=None,
+        returned_domain=recovered_domain,
+    ))
     return 0.0
 
 
@@ -700,8 +732,12 @@ def _openmart_role_score(role: str | None) -> int:
     return 20
 
 
-def _extract_openmart_owner_contact(data: dict) -> dict:
-    """Extract explicit person/decision-maker fields without guessing."""
+def _extract_openmart_owner_contact(data: dict, lead_company: str | None = None) -> dict:
+    """Extract explicit person/decision-maker fields without guessing.
+
+    Candidate records whose own company name fails the company-identity guard
+    against ``lead_company`` are skipped — defense in depth against a wrong
+    company's directory record."""
     direct = {
         'owner_name': _first_present(data, ('owner_name',)),
         'owner_email': _first_present(data, ('owner_email',)),
@@ -720,6 +756,11 @@ def _extract_openmart_owner_contact(data: dict) -> dict:
         linkedin = _first_present(record, ('linkedin', 'linkedin_url', 'person_linkedin_url'))
         role = _first_present(record, ('title', 'position', 'job_title', 'role'))
         if not any((name, email, phone, linkedin)):
+            continue
+        record_company = _record_company(record)
+        if lead_company and record_company and not _company_names_match(
+            lead_company, record_company,
+        ):
             continue
         role_score = _openmart_role_score(role)
         if not role_score and not (name and (email or linkedin)):
@@ -773,6 +814,13 @@ def _person_company_domain(record: dict) -> str | None:
     return _first_present(record, ('organization_domain', 'domain', 'website_url'))
 
 
+def _record_company(record: dict) -> str | None:
+    """A directory record's own company name, if it carries one."""
+    return _person_company_name(record) or _first_present(
+        record, ('company_name', 'company', 'organization_name', 'employer'),
+    )
+
+
 def _company_relevance_score(company: str | None, domain: str | None, record: dict) -> int:
     score = 0
     person_domain = _person_company_domain(record)
@@ -786,6 +834,154 @@ def _company_relevance_score(company: str | None, domain: str | None, record: di
         if overlap:
             score += min(40, overlap * 20)
     return score
+
+
+def _domains_match(left: str | None, right: str | None) -> bool:
+    """True when two bare domains refer to the same site. Diagnostic-only."""
+    def _norm(value: str | None) -> str:
+        text = str(value or '').lower().strip()
+        return text[4:] if text.startswith('www.') else text
+
+    left, right = _norm(left), _norm(right)
+    if not left or not right:
+        return False
+    return left == right or left.endswith('.' + right) or right.endswith('.' + left)
+
+
+def _company_match_diag(
+    lead_company: str | None,
+    lead_domain: str | None,
+    provider: str,
+    returned_company: str | None,
+    returned_domain: str | None,
+) -> dict:
+    """Diagnostic snapshot of how well a provider's returned company matches
+    the lead's company.
+
+    Phase 3 instrumentation: pure observation, never changes what is merged
+    into a lead. Accumulated under the transient ``meta['__company_match']``
+    key, which ``_run_step`` pops into the emitted ``enrich_step_done`` event.
+    """
+    lead_tokens = _company_tokens(lead_company)
+    returned_tokens = _company_tokens(returned_company)
+    overlap = lead_tokens & returned_tokens
+    synthetic_record = {'organization': {
+        'name': returned_company or '',
+        'primary_domain': returned_domain or '',
+    }}
+    relevance = _company_relevance_score(lead_company, lead_domain, synthetic_record)
+    return {
+        'provider': provider,
+        'lead_company': lead_company,
+        'returned_company': returned_company,
+        'lead_domain': lead_domain,
+        'returned_domain': returned_domain,
+        'lead_tokens': sorted(lead_tokens),
+        'returned_tokens': sorted(returned_tokens),
+        'token_overlap': len(overlap),
+        'overlap_tokens': sorted(overlap),
+        'domain_match': _domains_match(lead_domain, returned_domain),
+        'relevance_score': relevance,
+    }
+
+
+# ── Company-identity guard ──────────────────────────────────────────────────
+# Generic industry / structural words many unrelated companies share. The
+# identity guard must match on the DISTINCTIVE proper-noun head, never on
+# these — two firms sharing only words like "material handling" or "supply
+# company" are not necessarily the same business.
+_GENERIC_COMPANY_WORDS = {
+    'material', 'materials', 'handling', 'works', 'industry', 'industries',
+    'industrial', 'supply', 'supplies', 'supplier', 'suppliers', 'wholesale',
+    'wholesalers', 'wholesaling', 'distribution', 'distributor', 'distributors',
+    'distributing', 'service', 'services', 'solution', 'solutions', 'system',
+    'systems', 'product', 'products', 'equipment', 'manufacturing', 'group',
+    'holding', 'holdings', 'enterprise', 'enterprises', 'associates', 'partners',
+    'international', 'global', 'national', 'companies',
+}
+
+
+def _distinctive_tokens(company: str | None) -> set[str]:
+    """Company-name tokens with legal suffixes (via ``_company_tokens``) and
+    generic industry words removed — the distinctive proper-noun head the
+    company-identity guard matches on."""
+    return _company_tokens(company) - _GENERIC_COMPANY_WORDS
+
+
+def _domain_root(domain: str | None) -> str:
+    """Alphanumeric run of a domain's registrable label — drops scheme, path,
+    ``www`` and the TLD: ``https://www.example-co.com/x`` -> ``exampleco``."""
+    text = str(domain or '').lower().strip()
+    text = text.replace('https://', '').replace('http://', '').split('/')[0]
+    if text.startswith('www.'):
+        text = text[4:]
+    label = text.split('.')[0] if '.' in text else text
+    return ''.join(ch for ch in label if ch.isalnum())
+
+
+def _domain_carries_company(domain: str | None, distinctive: set[str]) -> bool:
+    """True if the domain root contains a distinctive company token. Tokens
+    shorter than 4 chars are skipped to avoid coincidental substring hits."""
+    root = _domain_root(domain)
+    return bool(root) and any(
+        len(token) >= 4 and token in root for token in distinctive
+    )
+
+
+def _content_carries_company(text: str | None, distinctive: set[str]) -> bool:
+    """True if EVERY distinctive company token appears in the text — a strong
+    signal the page set is the company's own site, not a parent brand or an
+    unrelated firm that merely shares generic industry words."""
+    if not distinctive:
+        return False
+    blob = str(text or '').lower()
+    return all(token in blob for token in distinctive)
+
+
+def _website_belongs_to_company(
+    company: str | None, domain: str | None, scraped_text: str | None = None,
+) -> bool:
+    """Company-identity guard for a website. A website belongs to the lead
+    when its domain carries a distinctive company token, or — when page text
+    is available — its content carries all of them. With no distinctive token
+    to test (an all-generic company name), do not reject."""
+    distinctive = _distinctive_tokens(company)
+    if not distinctive:
+        return True
+    if _domain_carries_company(domain, distinctive):
+        return True
+    if scraped_text is not None and _content_carries_company(scraped_text, distinctive):
+        return True
+    return False
+
+
+def _company_names_match(lead_company: str | None, candidate_company: str | None) -> bool:
+    """True only when the lead and candidate company names share a distinctive
+    (non-generic) token. A candidate name made up entirely of generic industry
+    words never matches."""
+    lead_distinctive = _distinctive_tokens(lead_company)
+    candidate_distinctive = _distinctive_tokens(candidate_company)
+    if not lead_distinctive or not candidate_distinctive:
+        return False
+    return bool(lead_distinctive & candidate_distinctive)
+
+
+def _company_identity_ok(
+    lead_company: str | None, lead_domain: str | None,
+    candidate_company: str | None, candidate_domain: str | None,
+) -> bool:
+    """Company-identity guard for a provider-returned organization. Accept on
+    a verified-domain match or a distinctive company-name match.
+
+    When the provider returned neither an identifying company name nor a
+    domain there is nothing to contradict the lead — accept rather than
+    over-reject. The guard fires on a *failed* match, not on absent evidence.
+    """
+    if not candidate_company and not candidate_domain:
+        return True
+    if lead_domain and candidate_domain and _domains_match(lead_domain, candidate_domain):
+        return True
+    return _company_names_match(lead_company, candidate_company)
 
 
 def _apollo_decision_role_score(title: str | None) -> int:
@@ -922,7 +1118,17 @@ def _step_openmart_company(lead: dict, enriched: dict, meta: dict) -> float:
 
     from pipeline.openmart import enrich_company
     data = enrich_company(company_website=website, social_media_link=social_media_link)
-    result = _extract_openmart_owner_contact(data)
+    if isinstance(data, dict) and data:
+        meta.setdefault('__company_match', []).append(_company_match_diag(
+            lead_company=_value(lead, enriched, 'company'),
+            lead_domain=_domain_from_website(website),
+            provider='openmart',
+            returned_company=_first_present(
+                data, ('company_name', 'name', 'business_name', 'legal_name')),
+            returned_domain=_domain_from_website(_first_present(
+                data, ('company_website', 'website', 'domain', 'homepage'))),
+        ))
+    result = _extract_openmart_owner_contact(data, _value(lead, enriched, 'company'))
     if not result:
         meta['__skip_reason'] = 'Openmart company enrich returned no owner contact'
         return OPENMART_COST_PER_CALL if data else 0.0
@@ -1165,6 +1371,27 @@ def _step_hunter(lead: dict, enriched: dict, meta: dict) -> float:
                 finder_domains = [active_domain] + [d for d in domain_candidates if d != active_domain]
                 hunter_result.update(_hunter_email_finder(owner_name, finder_domains, company=company, lead_id=lead.get('id')))
 
+            hunter_email_data = data.get('data', data) if isinstance(data, dict) else {}
+            hunter_org = (hunter_email_data or {}).get('organization')
+            meta.setdefault('__company_match', []).append(_company_match_diag(
+                lead_company=company,
+                lead_domain=domain,
+                provider='hunter',
+                returned_company=hunter_org,
+                returned_domain=active_domain,
+            ))
+            # Company-identity guard: Hunter domain-search can land on an
+            # acronym-guessed or otherwise wrong domain. If the domain-search
+            # organization is not the lead company — and the domain is not the
+            # lead's verified domain — discard Hunter's owner result.
+            if hunter_result and not _company_identity_ok(
+                company, domain, hunter_org, active_domain,
+            ):
+                meta['__skip_reason'] = (
+                    f'Hunter result discarded — domain-search organization '
+                    f'{hunter_org!r} on {active_domain!r} is not the lead company.'
+                )
+                hunter_result = {}
             _merge(enriched, meta, apollo_search_result, 'apollo_search')
             _merge(enriched, meta, hunter_result, 'hunter')
             return 0.01
@@ -1229,6 +1456,29 @@ def _step_apollo(lead: dict, enriched: dict, meta: dict) -> float:
         )
         person = data.get('person') or {}
         org = person.get('organization') or {}
+        if org:
+            meta.setdefault('__company_match', []).append(_company_match_diag(
+                lead_company=_value(lead, enriched, 'company'),
+                lead_domain=_domain_from_website(_value(lead, enriched, 'website')),
+                provider='apollo',
+                returned_company=_person_company_name(person),
+                returned_domain=_person_company_domain(person),
+            ))
+            # Company-identity guard: if Apollo resolved to a different
+            # company, discard the ENTIRE result — org fields AND the person.
+            # A same-named person at the wrong company still has wrong contact
+            # info, so keeping the person would just relocate the bug.
+            if not _company_identity_ok(
+                _value(lead, enriched, 'company'),
+                _domain_from_website(_value(lead, enriched, 'website')),
+                _person_company_name(person),
+                _person_company_domain(person),
+            ):
+                meta['__skip_reason'] = (
+                    f'Apollo result discarded — returned organization '
+                    f'{_person_company_name(person)!r} is not the lead company.'
+                )
+                return 0.01
         result = {}
         person_name = person.get('name')
         person_matches_request = not owner_name or _same_person_name(str(person_name or ''), owner_name)
@@ -1280,7 +1530,11 @@ def _step_apollo(lead: dict, enriched: dict, meta: dict) -> float:
 
 # ── Step 4: Sixtyfour — lead enrichment ────────────────────────────────────
 
-def _extract_sixtyfour_owner_contact(data: dict) -> dict:
+def _extract_sixtyfour_owner_contact(data: dict, lead_company: str | None = None) -> dict:
+    """Pick the best owner/decision-maker contact from a Sixtyfour response.
+
+    Candidate records whose own company name fails the company-identity guard
+    against ``lead_company`` are skipped."""
     candidates = []
     for record in _walk_dicts(data or {}):
         name = _name_from_record(record)
@@ -1289,6 +1543,11 @@ def _extract_sixtyfour_owner_contact(data: dict) -> dict:
         linkedin = _first_present(record, ('owner_linkedin', 'linkedin', 'linkedin_url', 'person_linkedin_url'))
         title = _first_present(record, ('title', 'position', 'job_title', 'role'))
         if not any((name, email, phone, linkedin)):
+            continue
+        record_company = _record_company(record)
+        if lead_company and record_company and not _company_names_match(
+            lead_company, record_company,
+        ):
             continue
         role_score = max(_openmart_role_score(title), _apollo_decision_role_score(title))
         if not role_score and not (name and (email or phone or linkedin)):
@@ -1511,7 +1770,19 @@ def _step_sixtyfour(lead: dict, enriched: dict, meta: dict) -> float:
             )
         except Exception as e:
             raise RuntimeError(f'Sixtyfour enrich-company: {e}')
-        contact = _extract_sixtyfour_owner_contact(company_data or {})
+        if isinstance(company_data, dict) and company_data:
+            meta.setdefault('__company_match', []).append(_company_match_diag(
+                lead_company=company,
+                lead_domain=domain,
+                provider='sixtyfour',
+                returned_company=_first_present(
+                    company_data, ('company_name', 'name', 'business_name', 'legal_name')),
+                returned_domain=_domain_from_website(_first_present(
+                    company_data, ('company_website', 'website', 'domain', 'homepage'))),
+            ))
+        contact = _extract_sixtyfour_owner_contact(
+            company_data or {}, _value(lead, enriched, 'company'),
+        )
         if contact:
             _merge(enriched, meta, contact, 'sixtyfour')
         total_cost += 0.10
@@ -1597,6 +1868,31 @@ def _step_scrape_website(lead: dict, enriched: dict, meta: dict) -> float:
         if not pages:
             return 0.0
         pages = _relevant_pages_for_company(_value(lead, enriched, 'company'), pages)
+        # Company-identity guard: verify the website actually belongs to the
+        # lead by its scraped content. A wrong website (a parent brand, or an
+        # unrelated firm a fuzzy match resolved to) yields content that does
+        # not carry the lead's distinctive tokens — discard it and the website
+        # so downstream steps do not inherit another company's data.
+        scraped_text = ' '.join(str(page.get('markdown') or '') for page in pages)
+        if not _website_belongs_to_company(
+            _value(lead, enriched, 'company'),
+            _domain_from_website(website),
+            scraped_text,
+        ):
+            enriched.pop('website', None)
+            meta.pop('website', None)
+            meta.setdefault('__company_match', []).append(_company_match_diag(
+                lead_company=_value(lead, enriched, 'company'),
+                lead_domain=None,
+                provider='scrape_website',
+                returned_company=None,
+                returned_domain=_domain_from_website(website),
+            ))
+            meta['__skip_reason'] = (
+                f'Website {website!r} rejected — scraped content is not about '
+                f'the lead company; website and scrape evidence discarded.'
+            )
+            return 0.0
         evidence = '\n\n'.join(
             f'URL: {page["url"]}\n{page["markdown"][:6000]}'
             for page in pages
@@ -1885,6 +2181,7 @@ def _run_step(step_key, lead, enriched, meta, emit, company):
         event_type = 'enrich_step_done'
         detail = None
         dynamic_reason = meta.pop('__skip_reason', None)
+        company_match = meta.pop('__company_match', None)
         if not fields_filled and cost == 0.0:
             event_type = 'enrich_step_skip'
             if _x402_insufficient and not _has_orthogonal_api_key() and step_key in ('hunter', 'apollo', 'sixtyfour'):
@@ -1906,10 +2203,12 @@ def _run_step(step_key, lead, enriched, meta, emit, company):
             'field_values': field_values,
             'field_sources': field_sources,
             'detail': detail,
+            'company_match': company_match,
         })
         return cost
     except Exception as e:
         elapsed = time.time() - start
+        meta.pop('__company_match', None)
         _error_logger.error(
             'lead_id=%s company=%s step=%s error=%s\n%s',
             lead.get('id'), company, step_name, e, traceback.format_exc(),

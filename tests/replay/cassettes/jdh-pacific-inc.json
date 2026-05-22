@@ -1,0 +1,578 @@
+{
+  "pipeline.enrichment._provider_get_json:ae603d3334197b102e35c5fa": {
+    "kind": "result",
+    "value": {
+      "data": {
+        "accept_all": false,
+        "disposable": false,
+        "domain": "jdhpacific.com",
+        "emails": [
+          {
+            "confidence": 99,
+            "department": "marketing",
+            "first_name": "Bill",
+            "last_name": "Hurley",
+            "linkedin": "https://www.linkedin.com/in/bill-hurley-b7746635",
+            "phone_number": null,
+            "position": "Marketing Manager",
+            "position_raw": "Marketing Manager",
+            "seniority": "senior",
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "linkedin.com",
+                "extracted_on": "2025-05-20",
+                "last_seen_on": "2026-04-28",
+                "still_on_page": true,
+                "uri": "https://www.google.com/search?q=site:linkedin.com%20bill%20hurley%20jdhpacific"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "billh@jdhpacific.com",
+            "verification": {
+              "date": null,
+              "status": null
+            }
+          },
+          {
+            "confidence": 98,
+            "department": "finance",
+            "first_name": "Jasmine",
+            "last_name": "Valencia",
+            "linkedin": "https://www.linkedin.com/in/jasmine-valencia-3026a688",
+            "phone_number": null,
+            "position": "Accounts Receivable Specialist",
+            "position_raw": "Accounts Receivable Specialist",
+            "seniority": "senior",
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "linkedin.com",
+                "extracted_on": "2025-09-18",
+                "last_seen_on": "2026-04-26",
+                "still_on_page": true,
+                "uri": "https://www.google.com/search?q=site:linkedin.com%20jasmine%20valencia%20jdhpacific"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "jasminev@jdhpacific.com",
+            "verification": {
+              "date": null,
+              "status": null
+            }
+          },
+          {
+            "confidence": 97,
+            "department": "operations",
+            "first_name": "Anna",
+            "last_name": "Guzman",
+            "linkedin": "https://www.linkedin.com/in/anna-guzman-6a721311a",
+            "phone_number": null,
+            "position": "Supply Chain Coordinator",
+            "position_raw": "Supply Chain Coordinator",
+            "seniority": null,
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "linkedin.com",
+                "extracted_on": "2026-03-23",
+                "last_seen_on": "2026-05-01",
+                "still_on_page": true,
+                "uri": "https://www.google.com/search?q=site:linkedin.com%20anna%20guzman%20jdhpacific"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "annag@jdhpacific.com",
+            "verification": {
+              "date": null,
+              "status": null
+            }
+          },
+          {
+            "confidence": 96,
+            "department": null,
+            "first_name": null,
+            "last_name": null,
+            "linkedin": null,
+            "phone_number": null,
+            "position": null,
+            "position_raw": null,
+            "seniority": null,
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "h1bdata.com",
+                "extracted_on": "2021-04-04",
+                "last_seen_on": "2024-05-12",
+                "still_on_page": true,
+                "uri": "https://h1bdata.com/page/2"
+              },
+              {
+                "domain": "jdhpacific.com",
+                "extracted_on": "2024-02-14",
+                "last_seen_on": "2025-01-21",
+                "still_on_page": false,
+                "uri": "https://jdhpacific.com/contact-us/nggallery/slideshow"
+              },
+              {
+                "domain": "jdhpacific.com",
+                "extracted_on": "2024-02-14",
+                "last_seen_on": "2025-01-19",
+                "still_on_page": false,
+                "uri": "https://jdhpacific.com/contact-us/nggallery/thumbnails"
+              },
+              {
+                "domain": "jdhpacific.com",
+                "extracted_on": "2019-04-06",
+                "last_seen_on": "2025-01-16",
+                "still_on_page": false,
+                "uri": "https://jdhpacific.com/contact-us"
+              },
+              {
+                "domain": "h1bdata.com",
+                "extracted_on": "2021-05-05",
+                "last_seen_on": "2024-05-29",
+                "still_on_page": false,
+                "uri": "https://h1bdata.com"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "daniele@jdhpacific.com",
+            "verification": {
+              "date": "2026-04-28",
+              "status": "valid"
+            }
+          },
+          {
+            "confidence": 95,
+            "department": null,
+            "first_name": null,
+            "last_name": null,
+            "linkedin": null,
+            "phone_number": null,
+            "position": null,
+            "position_raw": null,
+            "seniority": null,
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "h1bdata.com",
+                "extracted_on": "2021-04-04",
+                "last_seen_on": "2024-04-15",
+                "still_on_page": true,
+                "uri": "https://h1bdata.com/page/2"
+              },
+              {
+                "domain": "jdhpacific.com",
+                "extracted_on": "2024-02-14",
+                "last_seen_on": "2025-01-21",
+                "still_on_page": false,
+                "uri": "https://jdhpacific.com/jdh-pacific-wins-xylem-supplier-award/nggallery/slideshow"
+              },
+              {
+                "domain": "jdhpacific.com",
+                "extracted_on": "2024-02-14",
+                "last_seen_on": "2025-01-19",
+                "still_on_page": false,
+                "uri": "https://jdhpacific.com/jdh-pacific-wins-xylem-supplier-award/nggallery/thumbnails"
+              },
+              {
+                "domain": "jdhpacific.com",
+                "extracted_on": "2020-07-17",
+                "last_seen_on": "2025-01-18",
+                "still_on_page": false,
+                "uri": "https://jdhpacific.com/jdh-pacific-wins-xylem-supplier-award"
+              },
+              {
+                "domain": "h1bdata.com",
+                "extracted_on": "2021-05-05",
+                "last_seen_on": "2024-05-29",
+                "still_on_page": false,
+                "uri": "https://h1bdata.com"
+              },
+              {
+                "domain": "hireourheroes.com",
+                "extracted_on": "2023-12-11",
+                "last_seen_on": "2023-12-15",
+                "still_on_page": false,
+                "uri": "https://hireourheroes.com/company/120250/confidential"
+              },
+              {
+                "domain": "hireourheroes.com",
+                "extracted_on": "2023-12-11",
+                "last_seen_on": "2023-12-12",
+                "still_on_page": false,
+                "uri": "https://hireourheroes.com/categories/355/engineering-jobs"
+              },
+              {
+                "domain": "hireourheroes.com",
+                "extracted_on": "2023-12-11",
+                "last_seen_on": "2023-12-12",
+                "still_on_page": false,
+                "uri": "https://hireourheroes.com/states/jobs-in-california"
+              },
+              {
+                "domain": "manufacturingengineeringsourceguide.com",
+                "extracted_on": "2019-02-15",
+                "last_seen_on": "2019-02-15",
+                "still_on_page": false,
+                "uri": "https://manufacturingengineeringsourceguide.com/listing/index/forming__fabricating_equipment/castings/4171/99"
+              },
+              {
+                "domain": "manufacturingengineeringsourceguide.com",
+                "extracted_on": "2018-09-13",
+                "last_seen_on": "2018-09-13",
+                "still_on_page": false,
+                "uri": "https://manufacturingengineeringsourceguide.com/listing/index/machining__material_removal/cnc_machining/4172/332"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "donald@jdhpacific.com",
+            "verification": {
+              "date": "2026-04-28",
+              "status": "valid"
+            }
+          }
+        ],
+        "linked_domains": [],
+        "organization": "JDH Pacific",
+        "pattern": "{first}",
+        "webmail": false
+      },
+      "meta": {
+        "limit": 5,
+        "offset": 0,
+        "params": {
+          "company": null,
+          "department": null,
+          "domain": "www.jdhpacific.com",
+          "seniority": null,
+          "type": null
+        },
+        "results": 7
+      }
+    }
+  },
+  "pipeline.enrichment._provider_post_json:add0bf0651f80df6883d9261": {
+    "kind": "result",
+    "value": {
+      "company": "JDH Pacific Inc.",
+      "cost_cents": 30,
+      "domain": "www.jdhpacific.com",
+      "email": "billh@jdhpacific.com",
+      "linkedin_url": "https://www.linkedin.com/in/bill-hurley-b7746635",
+      "location": "Norwalk, California",
+      "name": "Bill Hurley",
+      "phone": "+17346248085"
+    }
+  },
+  "pipeline.enrichment._provider_post_json:bb21ca0366c023c9070c10f6": {
+    "kind": "result",
+    "value": {
+      "person": {
+        "departments": [],
+        "email": null,
+        "email_domain_catchall": false,
+        "email_status": null,
+        "employment_history": [
+          {
+            "_id": "6a0fb0a66cd400000c68b73e",
+            "created_at": null,
+            "current": true,
+            "degree": null,
+            "description": null,
+            "emails": null,
+            "end_date": null,
+            "grade_level": null,
+            "id": "6a0fb0a66cd400000c68b73e",
+            "key": "6a0fb0a66cd400000c68b73e",
+            "kind": null,
+            "major": null,
+            "org_matched_by_name": null,
+            "organization_id": null,
+            "organization_name": "JDH Pacific Inc.",
+            "raw_address": null,
+            "start_date": null,
+            "title": null,
+            "updated_at": null
+          }
+        ],
+        "extrapolated_email_confidence": null,
+        "facebook_url": null,
+        "first_name": null,
+        "functions": [],
+        "github_url": null,
+        "headline": null,
+        "id": "6a0fb0a66cd400000c68b73d",
+        "intent_strength": null,
+        "last_name": null,
+        "linkedin_url": null,
+        "name": "",
+        "organization_id": null,
+        "personal_emails": [],
+        "photo_url": null,
+        "revealed_for_current_team": true,
+        "seniority": null,
+        "show_intent": false,
+        "subdepartments": [],
+        "title": null,
+        "twitter_url": null
+      },
+      "request_id": 6758090828569446000
+    }
+  },
+  "pipeline.enrichment.claude.messages.create:173ca89df50a68d1dce59d7e": {
+    "kind": "claude",
+    "value": {
+      "input_tokens": 749,
+      "output_tokens": 125,
+      "text": "```json\n{\n  \"employee_count\": 50,\n  \"year_established\": 2005,\n  \"revenue_estimate\": \"$10M - $50M\",\n  \"certifications\": [\n    \"Minority Owned Business Enterprise (MOBE) - NMSDC\",\n    \"ISO 9001\",\n    \"AS9100\"\n  ],\n  \"review_summary\": \"Reliable supply chain management company with strong international capabilities and quality control standards\",\n  \"yelp_url\": null\n}\n```"
+    }
+  },
+  "pipeline.enrichment.claude.messages.create:f8e957888b92b38b96957aca": {
+    "kind": "claude",
+    "value": {
+      "input_tokens": 5596,
+      "output_tokens": 337,
+      "text": "```json\n{\n  \"owner_name\": null,\n  \"owner_email\": null,\n  \"owner_phone\": null,\n  \"owner_linkedin\": null,\n  \"company_email\": \"sales@jdhpacific.com\",\n  \"company_phone\": \"(562) 926-8088\",\n  \"services_offered\": [\n    \"Machining\",\n    \"Secondary Operations & Assembly\",\n    \"Engineering Support\",\n    \"Offshore Casting\",\n    \"Offshore Forging\",\n    \"Supply Chain Management\",\n    \"Kanban Management\",\n    \"Warehousing\",\n    \"Inventory Management\",\n    \"Quality Control\",\n    \"Logistics Management\"\n  ],\n  \"year_established\": null,\n  \"company_description\": \"JDH Pacific specializes in managing the entire supply chain with a global platform serving international customers. The company offers cast, forged, and machined components with company-owned off-shore factories and fully staffed engineering & quality departments in the US and China. JDH Pacific is an approved Minority Owned Business by the National Minority Supplier Development Council with a 90,000 sq. ft. headquarters and facilities in the US, Mexico, and China.\",\n  \"certifications\": null,\n  \"facebook_url\": \"https://www.facebook.com/jdhpacific\",\n  \"yelp_url\": null,\n  \"employee_count\": null\n}\n```"
+    }
+  },
+  "pipeline.enrichment.find_place:76a128b4b908ba3c15f19485": {
+    "kind": "result",
+    "value": {
+      "businessStatus": "CLOSED_PERMANENTLY",
+      "displayName": {
+        "languageCode": "en",
+        "text": "JDH PACIFIC"
+      },
+      "formattedAddress": "15301 Blackburn Ave, Norwalk, CA 90650, USA",
+      "googleMapsUri": "https://maps.google.com/?cid=9853639307979817337&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+      "id": "ChIJdWR4BNws3YAReYH2aL4ov4g",
+      "location": {
+        "latitude": 33.8925988,
+        "longitude": -118.05917689999998
+      },
+      "nationalPhoneNumber": "(562) 926-8088",
+      "primaryTypeDisplayName": {
+        "languageCode": "en-US",
+        "text": "Manufacturer"
+      },
+      "websiteUri": "http://www.jdhpacific.com/"
+    }
+  },
+  "pipeline.enrichment.get_place_details:e7fe4b27518d6076a4c4907f": {
+    "kind": "exception",
+    "value": "HTTPError('400 Client Error: Bad Request for url: https://places.googleapis.com/v1/places/BENCH_CI_jdh-pacific-inc')"
+  },
+  "pipeline.enrichment.scrape_site_pages:66c14795ade13a81837cb5d5": {
+    "kind": "result",
+    "value": [
+      {
+        "fallback_reason": null,
+        "markdown": "JDH Pacific | \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n [Show thumbnails] \n\n Capabilities \n\n See a list of JDH\u2019s Manufacturing capabilities \n\n Local Inventory \n\n Read more about JDH\u2019s local inventory \n\n Quality \n\n Read more about JDH\u2019s standards of quality \n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/contact-us/",
+            "https://www.jdhpacific.com/local-inventory/"
+          ],
+          "status_code": 200,
+          "title": "JDH Pacific |"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Our Competitive Advantage | JDH Pacific \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n [Show thumbnails] \n\n Our Competitive Advantage \n\n We offer you ease and confidence in your daily communications through working with our US based supply chain management team. At the same time you get to capitalize on the cost benefits of off-shore manufacturing, total quality control, local inventory management.\n\n JDH Pacific\u2019s headquarters is located in Fullerton, California. Our local operations team and regular business hours bridge the communication gap between you and the JDH Pacific global factories located in China and India. We have eliminated the language barrier, time zone differences, and any other challenges of the long supply chain by the off-shore manufacturing.\n\n Major advantages that JDH Pacific provides our customers:\n\n Low cost components manufactured by competative global factories \n Fully staffed quality control team in the US that is 100% equipped for local inspection of your components \n Full logistics management to your dock \n US-Based supply chain specialist team working every day to analyze your usage and forecast to provide the optimal supply chain solution \n Local inventory support throughout North America \n JDH Inventory Management programs\n\n No MOQs (Minimum Order Quantities) \u2013 We satisfy all Kanban demands through repackaging \n Lower inventory carrying costs \n Increase cash flow \n Increase inventory turns \n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/contact-us/",
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/nggallery/thumbnails"
+          ],
+          "status_code": 200,
+          "title": "Our Competitive Advantage | JDH Pacific"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/about-us/our-competitive-advantage/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Our Competitive Advantage | JDH Pacific \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n Our Competitive Advantage \n\n We offer you ease and confidence in your daily communications through working with our US based supply chain management team. At the same time you get to capitalize on the cost benefits of off-shore manufacturing, total quality control, local inventory management.\n\n JDH Pacific\u2019s headquarters is located in Fullerton, California. Our local operations team and regular business hours bridge the communication gap between you and the JDH Pacific global factories located in China and India. We have eliminated the language barrier, time zone differences, and any other challenges of the long supply chain by the off-shore manufacturing.\n\n Major advantages that JDH Pacific provides our customers:\n\n Low cost components manufactured by competative global factories \n Fully staffed quality control team in the US that is 100% equipped for local inspection of your components \n Full logistics management to your dock \n US-Based supply chain specialist team working every day to analyze your usage and forecast to provide the optimal supply chain solution \n Local inventory support throughout North America \n JDH Inventory Management programs\n\n No MOQs (Minimum Order Quantities) \u2013 We satisfy all Kanban demands through repackaging \n Lower inventory carrying costs \n Increase cash flow \n Increase inventory turns \n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/contact-us/"
+          ],
+          "status_code": 200,
+          "title": "Our Competitive Advantage | JDH Pacific"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/about-us/our-competitive-advantage/nggallery/thumbnails"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "About Us | JDH Pacific \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n About Us Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n [Show thumbnails] \n\n About Us \n\n JDH Pacific\u2019s global platform is the key to serving our international customers at a high level and to be of more value in achieving cost reductions and vendor consolidations. JDH Pacific is an approved Minority Owned Business by the National Minority Supplier Development Council. We have facilities, employees, and qualified factories around the globe, and we can pick the best cost model for you. This globalization helps JDH Pacific\u2019s smaller customers that don\u2019t have or only have a limited global presence. With JDH Pacific\u2019s resources, our smaller customers can plug into JDH and gain an engineering and global platform comparable to the largest companies without having to make significant investment.\n\n JDH Pacific specializes in managing the entire supply chain. Projects start with an engineering review for production at JDH-owned manufacturing facilities. After first article and pre-production approval, we continue to manage production, Quality Control, and transportation logistics. JDH Pacific\u2019s overseas facilities and global inventory management coupled with local warehousing allows you immediate access to off-shore components without carrying the inventory. This includes repackaging and Kanban systems to meet your MOQs (minimum order quantities).\n\n JDH Pacific is strategically set up to handle each of our world class customers\u2019 unique manufacturing and supply chain requirements.\n\n 90,000 sq. ft. Headquarter based in La Mirada, California \n Company Owned Off-Shore Factories \n Fully staffed Engineering & Quality Departments in the US and China \n Warehousing & Inventory Support \n Fully staffed offices and warehouses in the US, Mexico, and China (Beijing & Shanghai) work with you to guarantee maximum efficiency in our supply chain management. \n\n JDH Pacific is dedicated to top-notch quality and service throughout each step. We guarantee maximum efficiency in our supply chain management. Our customer list is made up of Fortune 500 companies and smaller to medium sized companies alike. This exclusive list of industrial OEM manufacturers continues to grow for JDH Pacific and requires that we meet the strictest manufacturing standards. Continuous improvements and a demanding customer base have positioned JDH Pacific as a leading world class manufacturer and supply chain expert.\n\n So whether your customers are dangling from a redwood or digging in an oil field, suspending over a skyscraper or harnessing power; JDH Pacific offers you the best total cost solution for your cast, forged, and machined components\n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/contact-us/",
+            "https://www.jdhpacific.com/about-us/nggallery/thumbnails"
+          ],
+          "status_code": 200,
+          "title": "About Us | JDH Pacific"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/about-us/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "About Us | JDH Pacific \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n About Us Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n About Us \n\n JDH Pacific\u2019s global platform is the key to serving our international customers at a high level and to be of more value in achieving cost reductions and vendor consolidations. JDH Pacific is an approved Minority Owned Business by the National Minority Supplier Development Council. We have facilities, employees, and qualified factories around the globe, and we can pick the best cost model for you. This globalization helps JDH Pacific\u2019s smaller customers that don\u2019t have or only have a limited global presence. With JDH Pacific\u2019s resources, our smaller customers can plug into JDH and gain an engineering and global platform comparable to the largest companies without having to make significant investment.\n\n JDH Pacific specializes in managing the entire supply chain. Projects start with an engineering review for production at JDH-owned manufacturing facilities. After first article and pre-production approval, we continue to manage production, Quality Control, and transportation logistics. JDH Pacific\u2019s overseas facilities and global inventory management coupled with local warehousing allows you immediate access to off-shore components without carrying the inventory. This includes repackaging and Kanban systems to meet your MOQs (minimum order quantities).\n\n JDH Pacific is strategically set up to handle each of our world class customers\u2019 unique manufacturing and supply chain requirements.\n\n 90,000 sq. ft. Headquarter based in La Mirada, California \n Company Owned Off-Shore Factories \n Fully staffed Engineering & Quality Departments in the US and China \n Warehousing & Inventory Support \n Fully staffed offices and warehouses in the US, Mexico, and China (Beijing & Shanghai) work with you to guarantee maximum efficiency in our supply chain management. \n\n JDH Pacific is dedicated to top-notch quality and service throughout each step. We guarantee maximum efficiency in our supply chain management. Our customer list is made up of Fortune 500 companies and smaller to medium sized companies alike. This exclusive list of industrial OEM manufacturers continues to grow for JDH Pacific and requires that we meet the strictest manufacturing standards. Continuous improvements and a demanding customer base have positioned JDH Pacific as a leading world class manufacturer and supply chain expert.\n\n So whether your customers are dangling from a redwood or digging in an oil field, suspending over a skyscraper or harnessing power; JDH Pacific offers you the best total cost solution for your cast, forged, and machined components\n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/contact-us/"
+          ],
+          "status_code": 200,
+          "title": "About Us | JDH Pacific"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/about-us/nggallery/thumbnails"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Employment Notices | JDH Pacific \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n Employment Notices \n\n Management Analyst Position: Job Title - Management Analyst \n\n Supply Chain Manager Position: Supply Chain Manager Job Description \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n [Show thumbnails] \n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/wp-content/uploads/2025/04/Job-Title-Management-Analyst.pdf",
+            "https://www.jdhpacific.com/contact-us/"
+          ],
+          "status_code": 200,
+          "title": "Employment Notices | JDH Pacific"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/about-us/employment-notices/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Customers | JDH Pacific \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n About Us Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n [Show thumbnails] \n\n Our Customers \n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/contact-us/",
+            "https://www.jdhpacific.com/about-us/customers/nggallery/thumbnails"
+          ],
+          "status_code": 200,
+          "title": "Customers | JDH Pacific"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/about-us/customers/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Customers | JDH Pacific \n\n Customer Portal \u00a0 \u00a0\n (562) 926 8088 \n\n sales@jdhpacific.com \n\n 6 Key Advantages of JDH Pacific \n\n Home \n About Us \n\n Employment Notices \n Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Capabilities \n\n Machining \n Secondary Operations & Assembly \n Engineering Support \n Offshore Casting \n Offshore Forging \n Industries Served \n\n Local Inventory \n\n Supply Chain Management \n Kanban Management \n Warehousing \n Inventory \n Rapid Shipping \n\n Total Quality \n\n Our Quality Process \n Quality Certifications \n Total Employee Involvement \n Support \n Quality & Engineering Systems \n\n Global Facilities \n\n Select Page \n\n About Us Our Customers \n Why JDH Pacific? \n Manufacturing Processes \n FAQ\u2019s \n Our Competitive Advantage \n History \n\n Quick Links Contact Us \n Global Facilities \n Our Competitive Advantage \n Request a Quote \n\n Our Customers \n\n Our Customers \n\n Facebook \n\n Google \n\n JDH Pacific - 1818 E. Orangethorpe Ave, Fullerton,\u00a0CA\u00a092831 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n\n JDH Pacific - 15301 Blackburn Avenue, Norwalk, CA 90650 - Phone (562) 926-8088 - Fax (562) 926-8066 -Email: sales@jdhpacific.com \n -->",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://www.jdhpacific.com/about-us/our-competitive-advantage/",
+            "https://www.jdhpacific.com/about-us/",
+            "https://www.jdhpacific.com/about-us/employment-notices/",
+            "https://www.jdhpacific.com/about-us/customers/",
+            "https://www.jdhpacific.com/about-us/why-jdh-pacific/",
+            "https://www.jdhpacific.com/about-us/manufacturing-processes/",
+            "https://www.jdhpacific.com/about-us/faqs/",
+            "https://www.jdhpacific.com/about-us/history/",
+            "https://www.jdhpacific.com/local-inventory/supply-chain-management/",
+            "https://www.jdhpacific.com/local-inventory/kanban-management/",
+            "https://www.jdhpacific.com/contact-us/"
+          ],
+          "status_code": 200,
+          "title": "Customers | JDH Pacific"
+        },
+        "provider_used": "direct",
+        "url": "https://www.jdhpacific.com/about-us/customers/nggallery/thumbnails"
+      }
+    ]
+  },
+  "pipeline.openmart.enrich_company:87e873de19aa0b50e42a9ee5": {
+    "kind": "result",
+    "value": {}
+  }
+}

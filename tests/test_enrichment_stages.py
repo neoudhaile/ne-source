@@ -335,3 +335,171 @@ def test_owner_email_followup_treats_company_fallback_as_missing():
 
     assert enriched['owner_email'] == 'jane@acme.com'
     assert meta['owner_email']['source'] == 'hunter'
+
+
+# ── Company-identity guard (Phase 6 fix) ────────────────────────────────────
+
+def test_distinctive_tokens_strips_generic_industry_words():
+    import pipeline.enrichment as mod
+
+    assert mod._distinctive_tokens('Catalina Material Handling') == {'catalina'}
+    assert mod._distinctive_tokens('Material Handling Inc.') == set()
+    assert mod._distinctive_tokens('JDH Pacific Inc.') == {'jdh', 'pacific'}
+
+
+def test_company_names_match_requires_distinctive_overlap():
+    import pipeline.enrichment as mod
+
+    assert mod._company_names_match('Catalina Material Handling', 'Catalina MH') is True
+    # Shares only generic industry words -> not the same company.
+    assert mod._company_names_match(
+        'Catalina Material Handling', 'Material Handling Inc.') is False
+    assert mod._company_names_match(
+        'Catalina Material Handling', 'Delta Materials Handling') is False
+
+
+def test_website_belongs_to_company_by_domain_or_content():
+    import pipeline.enrichment as mod
+
+    # Domain root carries a distinctive token.
+    assert mod._website_belongs_to_company('JDH Pacific', 'jdhpacific.com') is True
+    # Acronym domain, but scraped content carries every distinctive token.
+    assert mod._website_belongs_to_company(
+        'Orange County Thermal Industries', 'teamocti.com',
+        'Orange County Thermal Industries provides custom insulation') is True
+    # Wrong site: content is about a different company.
+    assert mod._website_belongs_to_company(
+        'Orange County Winwater Works', 'winsupplyinc.com',
+        'Winsupply is a wholesaling collection of companies') is False
+
+
+def test_company_identity_ok_accepts_when_there_is_nothing_to_check():
+    import pipeline.enrichment as mod
+
+    # No returned company name or domain at all -> nothing to contradict.
+    assert mod._company_identity_ok('Acme Co', 'acme.com', None, None) is True
+    # Verified-domain match accepts even an acronym org name.
+    assert mod._company_identity_ok(
+        'Orange County Thermal Industries', 'teamocti.com',
+        'Team OCTI', 'teamocti.com') is True
+    # Identifiable but different company -> rejected.
+    assert mod._company_identity_ok(
+        'Catalina Material Handling', None,
+        'Delta Materials Handling', 'deltamat.com') is False
+
+
+_WRONG_APOLLO = {
+    'person': {
+        'name': 'Sam Rep',
+        'email': 'sam@deltamat.com',
+        'organization': {
+            'name': 'Delta Materials Handling, Inc.',
+            'primary_domain': 'deltamat.com',
+            'short_description': 'Forklift dealer in Memphis.',
+            'estimated_num_employees': 200,
+            'founded_year': 1947,
+        },
+    },
+}
+_CORRECT_APOLLO = {
+    'person': {
+        'name': 'Pat Owner',
+        'email': 'pat@catalinamh.com',
+        'organization': {
+            'name': 'Catalina Material Handling',
+            'primary_domain': 'catalinamh.com',
+            'short_description': 'Forklift sales and service.',
+            'estimated_num_employees': 30,
+        },
+    },
+}
+
+
+def test_apollo_wrong_company_org_rejected_entirely():
+    import pipeline.enrichment as mod
+    mod.reset_x402_flag()
+
+    lead = {'company': 'Catalina Material Handling',
+            'company_linkedin': 'https://www.linkedin.com/company/catalina-material-handling'}
+    enriched, meta = {}, {}
+    with patch.object(mod, '_provider_post_json', return_value=_WRONG_APOLLO):
+        cost = mod._step_apollo(lead, enriched, meta)
+
+    # The whole Apollo result is discarded — org fields AND the person.
+    assert enriched == {}
+    assert cost == 0.01  # the paid call still happened
+
+
+def test_apollo_correct_company_org_is_merged():
+    import pipeline.enrichment as mod
+    mod.reset_x402_flag()
+
+    lead = {'company': 'Catalina Material Handling',
+            'company_linkedin': 'https://www.linkedin.com/company/catalina-material-handling'}
+    enriched, meta = {}, {}
+    with patch.object(mod, '_provider_post_json', return_value=_CORRECT_APOLLO):
+        cost = mod._step_apollo(lead, enriched, meta)
+
+    assert enriched['owner_name'] == 'Pat Owner'
+    assert enriched['company_description'] == 'Forklift sales and service.'
+    assert enriched['employee_count'] == 30
+    assert cost == 0.01
+
+
+def test_extract_openmart_skips_wrong_company_record():
+    import pipeline.enrichment as mod
+
+    data = {'contacts': [
+        {'full_name': 'Wrong Person', 'email': 'wp@othercorp.com',
+         'title': 'Owner', 'company_name': 'Other Corp Industries'},
+    ]}
+    # No lead_company -> backward-compatible, record is eligible.
+    assert mod._extract_openmart_owner_contact(data).get('owner_name') == 'Wrong Person'
+    # With a lead_company, the record's own company fails the identity guard.
+    assert mod._extract_openmart_owner_contact(
+        data, lead_company='Catalina Material Handling') == {}
+
+
+def test_extract_sixtyfour_skips_wrong_company_record():
+    import pipeline.enrichment as mod
+
+    data = {'decision_makers': [
+        {'name': 'Wrong Person', 'email': 'wp@deltamat.com', 'title': 'Owner',
+         'company_name': 'Delta Materials Handling'},
+    ]}
+    assert mod._extract_sixtyfour_owner_contact(data).get('owner_name') == 'Wrong Person'
+    assert mod._extract_sixtyfour_owner_contact(
+        data, lead_company='Catalina Material Handling') == {}
+
+
+def test_step_domain_recovery_rejects_wrong_company_domain():
+    import pipeline.enrichment as mod
+
+    enriched, meta = {}, {}
+    with patch('pipeline.google_search.find_company_website_with_provider',
+               return_value=('https://www.chinohills.org', 'openmart', [])):
+        cost = mod._step_domain_recovery(
+            {'company': 'The Vellano Companies', 'city': 'Ontario', 'state': 'California'},
+            enriched, meta,
+        )
+
+    assert cost == 0.0
+    assert 'website' not in enriched  # wrong-company domain rejected
+
+
+def test_step_scrape_website_rejects_wrong_company_site():
+    import pipeline.enrichment as mod
+
+    lead = {'company': 'Orange County Winwater Works'}
+    enriched = {'website': 'https://winsupplyinc.com'}
+    meta = {'website': {'source': 'google_places'}}
+    pages = [{'url': 'https://winsupplyinc.com/about',
+              'markdown': 'Winsupply is a wholesaling collection of companies.',
+              'provider_used': 'direct'}]
+    with patch.object(mod, 'has_firecrawl_api_key', return_value=True), \
+         patch.object(mod, 'scrape_site_pages', return_value=pages):
+        cost = mod._step_scrape_website(lead, enriched, meta)
+
+    assert cost == 0.0
+    assert 'website' not in enriched  # wrong website discarded
+    assert 'company_description' not in enriched

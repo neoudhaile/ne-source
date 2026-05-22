@@ -111,6 +111,8 @@ built as a working CRM surface for a sales team, not a flat data dump.
 - Treat `company_fallback` owner_email as non-truthful for owner-contact metrics.
 - Do not replace a website-grounded owner/senior-executive name with an
   unrelated provider directory match.
+- Enriched org/contact data must belong to the input company; the
+  company-identity guard enforces this. See `docs/COMPANY_IDENTITY_TESTING.md`.
 - No company-specific logic, lookup tables, or hardcoded fixes — build general
   behavior. Real company names belong only in test fixtures.
 - Work with existing dirty changes; do not reset or revert unrelated user work.

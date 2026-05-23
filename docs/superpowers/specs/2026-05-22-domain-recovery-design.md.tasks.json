@@ -1,0 +1,83 @@
+{
+  "planPath": "docs/superpowers/specs/2026-05-22-domain-recovery-design.md",
+  "lastUpdated": "2026-05-22T00:00:00Z",
+  "statusLegend": {
+    "completed": "Implemented and verified locally or by benchmark.",
+    "in_progress": "Current active work.",
+    "pending": "Not started."
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Wire up Google Custom Search as a candidate source",
+      "status": "pending",
+      "notes": "Create a Google Programmable Search Engine (broad web, no site restrictions). Add GOOGLE_CSE_API_KEY and GOOGLE_CSE_ID to .env. Validate _cse_search returns the expected shape against a couple of fixture queries. No code change required in _cse_search itself — it is already implemented; this task is the env + sanity check."
+    },
+    {
+      "id": 2,
+      "title": "Introduce DomainRecoveryResult dataclass and widen the return shape",
+      "status": "pending",
+      "notes": "Define the DomainRecoveryResult dataclass in pipeline/google_search.py with fields {url, provider, confidence, tentative_url, signals, rejected}. Update find_company_website_with_provider to return it. Update find_company_website (the thin wrapper) accordingly. _step_domain_recovery is updated in task 7."
+    },
+    {
+      "id": 3,
+      "title": "Refactor candidate collection into _collect_candidates + _pre_rank_candidates",
+      "status": "pending",
+      "notes": "Pull source iteration out of find_company_website_with_provider. _collect_candidates pools URLs across CSE / Orthogonal / Openmart / guesser, filters via _filter_business_candidates, canonicalizes, dedupes by canonical URL, and tags (provider, search_rank). _pre_rank_candidates sorts by (domain_carries_name, source_priority, search_rank). Both pure functions, unit-testable with mocked sources."
+    },
+    {
+      "id": 4,
+      "title": "Implement the heuristic verifier _verify_candidates",
+      "status": "pending",
+      "notes": "Fetch the top DOMAIN_RECOVERY_TOP_K candidates via _fetch_page_text. For each, build the signals record (name_in_content, name_score, domain_carries_name, address_match, city_match, state_match, zipcode_match, phone_match, linkedin_match). Classify each as verified | tentative | rejected per the name-gate + strong-confirmer rule. Reuse _distinctive_tokens and _company_tokens from pipeline/enrichment.py — do not duplicate. Return (verified, tentative, rejected) lists. Retire the old _verify_candidate logic."
+    },
+    {
+      "id": 5,
+      "title": "Implement the LLM tiebreak _llm_tiebreak",
+      "status": "pending",
+      "notes": "Fires only when no candidate is verified and at least one is tentative. One Claude Haiku call on the top tentative with the grounded prompt (lead identity + page excerpt; yes/no/unsure). Map yes -> verified, no -> rejected, unsure -> tentative. Safeguards: cannot bypass the name gate (only name_in_content candidates reach it); single call per lead; gated by DOMAIN_RECOVERY_LLM_TIEBREAK config flag; on Claude error/timeout, leave the candidate tentative."
+    },
+    {
+      "id": 6,
+      "title": "Update _step_domain_recovery in pipeline/enrichment.py to consume the new result",
+      "status": "pending",
+      "notes": "verified -> set enriched['website']; write meta['website'] = {source, provider, confidence: 'verified', signals}. tentative -> leave website empty; write meta['website_candidate'] = {url, provider, confidence: 'tentative', signals, llm_verdict}. none -> existing no-recovery behavior. The inline post-recovery domain-string guard added in Phase 6 is REMOVED in this task — the new verifier provides a stronger company-identity check (and would correctly accept name+address verified acronym domains the domain-string-only guard would reject). The scrape guard in _step_scrape_website is the remaining defense-in-depth backstop."
+    },
+    {
+      "id": 7,
+      "title": "Notion exporter — surface website_candidate for human verification",
+      "status": "pending",
+      "notes": "Add a 'Possible website' column or page-body section in pipeline/notion.py so reps see tentative candidates that did not clear the verified bar. Show url + confidence + llm_verdict. Keep it in the system-owned column group; reps can promote it manually by editing the real website field."
+    },
+    {
+      "id": 8,
+      "title": "Config: add DOMAIN_RECOVERY_TOP_K and DOMAIN_RECOVERY_LLM_TIEBREAK; retire DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP",
+      "status": "pending",
+      "notes": "Add the two new knobs to pipeline/config.py with documented defaults (4 and True). Remove DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP and any references — the distinctive-name gate fully replaces it. ENABLE_DOMAIN_RECOVERY and ENABLE_OPENMART_DOMAIN_RECOVERY stay."
+    },
+    {
+      "id": 9,
+      "title": "Wire up Orthogonal SERP fallback (when available)",
+      "status": "pending",
+      "notes": "Confirm whether Orthogonal exposes a web-search / SERP skill (Run API). If yes, point ORTH_FIND_WEBSITE_API + ORTH_FIND_WEBSITE_PATH at it and verify _orth_search hits via pipeline.orthogonal.run_api. If not yet available, leave the slot empty — the layering accommodates a drop-in later without code changes."
+    },
+    {
+      "id": 10,
+      "title": "Unit tests for the new pieces",
+      "status": "pending",
+      "notes": "Expand tests/test_domain_recovery.py: _collect_candidates (per-source mocking, dedupe, source ordering, single-source failure tolerance); _verify_candidates (verified via address, verified via phone, verified via domain, tentative name-only, rejected no-name); _llm_tiebreak (yes/no/unsure mapping, name-gate cannot be bypassed, error path stays tentative). Keep existing domain-recovery tests passing."
+    },
+    {
+      "id": 11,
+      "title": "Re-record company-identity cassettes; verify replay still passes",
+      "status": "pending",
+      "notes": "find_company_website_with_provider's return value shape changes (DomainRecoveryResult dataclass instead of tuple), so the cassette key/value for that seam needs a fresh recording. Also add small dataclass support to tests/replay/cassette.py (dataclasses.asdict on record, reconstruct on replay) so the harness handles the new shape uniformly. Run scripts/company_identity_benchmark.py --mode record once (paid; small — most leads now skip Sixtyfour). Then --mode replay should give 5/5 PASS with 0 misses, exit 0. Treat as a paid gate that needs explicit user approval before running."
+    },
+    {
+      "id": 12,
+      "title": "Coverage benchmark + documentation update",
+      "status": "pending",
+      "notes": "Re-run the owner-contact wholesale-short-5 benchmark to measure recall delta vs the post-fix baseline (the 3/5 — 2/5 — 3/5 from 2026-05-22). Document the new numbers and any per-lead changes. Update docs/COMPANY_IDENTITY_TESTING.md to mention the verified/tentative tier; update CLAUDE.md guardrails if anything shifts; add the new .env keys to any .env.example if it exists. Paid step (the owner-contact benchmark) — needs user approval."
+    }
+  ]
+}

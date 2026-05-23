@@ -9,6 +9,7 @@ ui/dist/
 !README.md
 !CLAUDE.md
 !docs/enrichment-investigation.md
+!docs/architecture/DEPLOYMENT_PLAN.md
 docs/obsidian-vault/
 logs/
 errors.txt

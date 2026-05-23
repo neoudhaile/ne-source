@@ -2,12 +2,12 @@
   "planPath": "docs/architecture/DEPLOYMENT_PLAN.md",
   "title": "Ne'Source production deployment",
   "branch": "docs/deployment-plan",
-  "lastUpdated": "2026-05-22T00:00:00Z",
+  "lastUpdated": "2026-05-23T21:05:00Z",
   "statusLegend": {
     "pending": "Not started.",
     "in_progress": "Currently being executed.",
     "completed": "Done and verified per the phase's Verify checklist.",
-    "blocked": "Cannot proceed — see notes for the blocker."
+    "blocked": "Cannot proceed \u2014 see notes for the blocker."
   },
   "phases": [
     {
@@ -15,103 +15,287 @@
       "name": "Prerequisites",
       "status": "pending",
       "deliverable": "Facts table filled in (IP, OS, PG creds, all .env values, GitHub admin, DNS provider, admin email). Nothing installed.",
-      "blocks": [1, 2, 3, 6, 7, 8],
+      "blocks": [
+        1,
+        2,
+        3,
+        6,
+        7,
+        8
+      ],
       "tasks": [
-        { "id": "0.1", "title": "Confirm VPS public IP, SSH user/key, OS version", "status": "pending" },
-        { "id": "0.2", "title": "Confirm bh-postgres container details: name, port, DB name, DB user, DB password, networking (host port vs Docker bridge)", "status": "pending" },
-        { "id": "0.3", "title": "Gather every .env secret value from your password manager (ANTHROPIC_API_KEY, GOOGLE_MAPS_API_KEY, ORTHOGONAL_API_KEY, NOTION_API_KEY+DATABASE_ID, optional FULLENRICH/ZYTE/CSE/PRIVATE_KEY)", "status": "pending" },
-        { "id": "0.4", "title": "Confirm GitHub repo admin access (can add Actions secrets + deploy key)", "status": "pending" },
-        { "id": "0.5", "title": "Confirm DNS provider access for neoud.net", "status": "pending" },
-        { "id": "0.6", "title": "Decide first admin email + password (used in Phase 8 seed)", "status": "pending" },
-        { "id": "0.7", "title": "Decide and record Let's Encrypt notice email (Phase 6)", "status": "pending" },
-        { "id": "0.8", "title": "Decide temp-gate credentials (Phase 6 nginx Basic Auth)", "status": "pending" }
+        {
+          "id": "0.1",
+          "title": "Confirm VPS public IP, SSH user/key, OS version",
+          "status": "pending"
+        },
+        {
+          "id": "0.2",
+          "title": "Confirm bh-postgres container details: name, port, DB name, DB user, DB password, networking (host port vs Docker bridge)",
+          "status": "pending"
+        },
+        {
+          "id": "0.3",
+          "title": "Gather every .env secret value from your password manager (ANTHROPIC_API_KEY, GOOGLE_MAPS_API_KEY, ORTHOGONAL_API_KEY, NOTION_API_KEY+DATABASE_ID, optional FULLENRICH/ZYTE/CSE/PRIVATE_KEY)",
+          "status": "pending"
+        },
+        {
+          "id": "0.4",
+          "title": "Confirm GitHub repo admin access (can add Actions secrets + deploy key)",
+          "status": "pending"
+        },
+        {
+          "id": "0.5",
+          "title": "Confirm DNS provider access for neoud.net",
+          "status": "pending"
+        },
+        {
+          "id": "0.6",
+          "title": "Decide first admin email + password (used in Phase 8 seed)",
+          "status": "pending"
+        },
+        {
+          "id": "0.7",
+          "title": "Decide and record Let's Encrypt notice email (Phase 6)",
+          "status": "pending"
+        },
+        {
+          "id": "0.8",
+          "title": "Decide temp-gate credentials (Phase 6 nginx Basic Auth)",
+          "status": "pending"
+        }
       ]
     },
     {
       "id": 1,
       "name": "DNS",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "dig source.neoud.net resolves to the droplet IP.",
-      "blocks": [6],
+      "blocks": [
+        6
+      ],
       "tasks": [
-        { "id": "1.1", "title": "Create A record source.neoud.net → <VPS_IP> with TTL 300 in neoud.net DNS provider", "status": "pending" },
-        { "id": "1.2", "title": "Verify resolution: dig +short source.neoud.net A returns <VPS_IP>", "status": "pending" }
+        {
+          "id": "1.1",
+          "title": "Create A record source.neoud.net \u2192 <VPS_IP> with TTL 300 in neoud.net DNS provider",
+          "status": "pending"
+        },
+        {
+          "id": "1.2",
+          "title": "Verify resolution: dig +short source.neoud.net A returns <VPS_IP>",
+          "status": "pending"
+        }
       ]
     },
     {
       "id": 2,
       "name": "VPS provisioning + baseline schema dump + migration runner",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "Repo + venv on VPS; migrations/0000_baseline_schema.sql committed; schema_migrations table exists and baseline marked applied; scripts/migrate.sh committed (executable) and ready for CI to invoke from Phase 7+.",
-      "blocks": [3, 4],
+      "blocks": [
+        3,
+        4
+      ],
       "tasks": [
-        { "id": "2.1", "title": "Install OS packages on VPS (Ubuntu 24.04, Python 3.12): git build-essential libpq-dev python3.12 python3.12-venv python3.12-dev curl rsync — NOT nginx/certbot (existing maybe-caddy-1 handles HTTPS)", "status": "pending" },
-        { "id": "2.2", "title": "Create nesource service user with home dir + bash shell; add to docker group", "status": "pending" },
-        { "id": "2.3", "title": "As nesource: clone github.com/neoudhaile/ne-source to /home/nesource/app; checkout main", "status": "pending" },
-        { "id": "2.4", "title": "Build Python 3.11 venv at /home/nesource/app/venv; pip install -r requirements.txt", "status": "pending" },
-        { "id": "2.5", "title": "Verify bh-postgres connectivity: docker exec bh-postgres psql -U <PG_USER> -d <PG_DB> -c '\\dt' shows smb_leads + pipeline_runs", "status": "pending" },
-        { "id": "2.6", "title": "Choose DB networking option (default: host-port mapping, DB_HOST=127.0.0.1)", "status": "pending" },
-        { "id": "2.7", "title": "Capture schema-only pg_dump from bh-postgres to /tmp/baseline.sql; copy off-box", "status": "pending" },
-        { "id": "2.8", "title": "Commit captured dump locally as migrations/0000_baseline_schema.sql on main; push", "status": "pending" },
-        { "id": "2.9", "title": "Create schema_migrations table in bh-postgres and INSERT '0000_baseline_schema.sql' to mark it applied", "status": "pending" },
-        { "id": "2.10", "title": "Write scripts/migrate.sh per the script content in Phase 2 (loads .env via 'set -a; . .env; set +a'; iterates migrations/[0-9]*.sql; idempotent via schema_migrations); chmod +x; commit + push", "status": "pending" }
+        {
+          "id": "2.1",
+          "title": "Install OS packages on VPS (Ubuntu 24.04, Python 3.12): git build-essential libpq-dev python3.12 python3.12-venv python3.12-dev curl rsync \u2014 NOT nginx/certbot (existing maybe-caddy-1 handles HTTPS)",
+          "status": "pending"
+        },
+        {
+          "id": "2.2",
+          "title": "Create nesource service user with home dir + bash shell; add to docker group",
+          "status": "pending"
+        },
+        {
+          "id": "2.3",
+          "title": "As nesource: clone github.com/neoudhaile/ne-source to /home/nesource/app; checkout main",
+          "status": "pending"
+        },
+        {
+          "id": "2.4",
+          "title": "Build Python 3.11 venv at /home/nesource/app/venv; pip install -r requirements.txt",
+          "status": "pending"
+        },
+        {
+          "id": "2.5",
+          "title": "Verify bh-postgres connectivity: docker exec bh-postgres psql -U <PG_USER> -d <PG_DB> -c '\\dt' shows smb_leads + pipeline_runs",
+          "status": "pending"
+        },
+        {
+          "id": "2.6",
+          "title": "Choose DB networking option (default: host-port mapping, DB_HOST=127.0.0.1)",
+          "status": "pending"
+        },
+        {
+          "id": "2.7",
+          "title": "Capture schema-only pg_dump from bh-postgres to /tmp/baseline.sql; copy off-box",
+          "status": "pending"
+        },
+        {
+          "id": "2.8",
+          "title": "Commit captured dump locally as migrations/0000_baseline_schema.sql on main; push",
+          "status": "pending"
+        },
+        {
+          "id": "2.9",
+          "title": "Create schema_migrations table in bh-postgres and INSERT '0000_baseline_schema.sql' to mark it applied",
+          "status": "pending"
+        },
+        {
+          "id": "2.10",
+          "title": "Write scripts/migrate.sh per the script content in Phase 2 (loads .env via 'set -a; . .env; set +a'; iterates migrations/[0-9]*.sql; idempotent via schema_migrations); chmod +x; commit + push",
+          "status": "pending"
+        }
       ]
     },
     {
       "id": 3,
       "name": "Secrets (.env) + smoke test",
-      "status": "pending",
+      "status": "completed",
       "deliverable": ".env at /home/nesource/app/.env (0600 nesource:nesource); curl /api/status returns JSON locally.",
-      "blocks": [4],
+      "blocks": [
+        4
+      ],
       "tasks": [
-        { "id": "3.1", "title": "Create /home/nesource/app/.env from the template in Phase 3 of DEPLOYMENT_PLAN.md (all secret values filled in)", "status": "pending" },
-        { "id": "3.2", "title": "Generate NESOURCE_SECRET_KEY via Fernet.generate_key(); add to .env; save the value in the password manager", "status": "pending" },
-        { "id": "3.3", "title": "Set .env permissions: chmod 600, chown nesource:nesource", "status": "pending" },
-        { "id": "3.4", "title": "Smoke test: venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8001, curl /api/status returns expected JSON (transient TCP test; production uses Unix socket — Phase 4)", "status": "pending" }
+        {
+          "id": "3.1",
+          "title": "Create /home/nesource/app/.env from the template in Phase 3 of DEPLOYMENT_PLAN.md (all secret values filled in)",
+          "status": "pending"
+        },
+        {
+          "id": "3.2",
+          "title": "Generate NESOURCE_SECRET_KEY via Fernet.generate_key(); add to .env; save the value in the password manager",
+          "status": "pending"
+        },
+        {
+          "id": "3.3",
+          "title": "Set .env permissions: chmod 600, chown nesource:nesource",
+          "status": "pending"
+        },
+        {
+          "id": "3.4",
+          "title": "Smoke test: venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8001, curl /api/status returns expected JSON (transient TCP test; production uses Unix socket \u2014 Phase 4)",
+          "status": "pending"
+        }
       ]
     },
     {
       "id": 4,
       "name": "systemd service (Unix socket)",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "nesource-api.service active, journaled, boot-enabled; /run/nesource-api/api.sock mode 0666 answers /api/status via --unix-socket.",
-      "blocks": [6],
+      "blocks": [
+        6
+      ],
       "tasks": [
-        { "id": "4.1", "title": "Write /etc/systemd/system/nesource-api.service per Phase 4 — RuntimeDirectory=nesource-api, ExecStart uvicorn --uds /run/nesource-api/api.sock --workers 1 --proxy-headers --forwarded-allow-ips=*, ExecStartPost chmod 0666 the socket, hardening directives", "status": "pending" },
-        { "id": "4.2", "title": "systemctl daemon-reload; enable + start nesource-api", "status": "pending" },
-        { "id": "4.3", "title": "Verify systemctl status active; ls /run/nesource-api/api.sock shows srw-rw-rw-; curl --unix-socket /run/nesource-api/api.sock http://x/api/status returns JSON", "status": "pending" },
-        { "id": "4.4", "title": "Verify clean restart: systemctl restart nesource-api; socket recreated; /api/status still answers", "status": "pending" },
-        { "id": "4.5", "title": "(Optional) Reboot the VPS and verify the service auto-starts", "status": "pending" }
+        {
+          "id": "4.1",
+          "title": "Write /etc/systemd/system/nesource-api.service per Phase 4 \u2014 RuntimeDirectory=nesource-api, ExecStart uvicorn --uds /run/nesource-api/api.sock --workers 1 --proxy-headers --forwarded-allow-ips=*, ExecStartPost chmod 0666 the socket, hardening directives",
+          "status": "pending"
+        },
+        {
+          "id": "4.2",
+          "title": "systemctl daemon-reload; enable + start nesource-api",
+          "status": "pending"
+        },
+        {
+          "id": "4.3",
+          "title": "Verify systemctl status active; ls /run/nesource-api/api.sock shows srw-rw-rw-; curl --unix-socket /run/nesource-api/api.sock http://x/api/status returns JSON",
+          "status": "pending"
+        },
+        {
+          "id": "4.4",
+          "title": "Verify clean restart: systemctl restart nesource-api; socket recreated; /api/status still answers",
+          "status": "pending"
+        },
+        {
+          "id": "4.5",
+          "title": "(Optional) Reboot the VPS and verify the service auto-starts",
+          "status": "pending"
+        }
       ]
     },
     {
       "id": 5,
       "name": "Frontend build + WebSocket URL fix + SPA static mount",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "ui/dist/ on the VPS; WS URL same-origin fix in api.ts; SPAStaticFiles mount appended to api/main.py; FastAPI serves both /api/* JSON and SPA index.html via the socket.",
-      "blocks": [6],
+      "blocks": [
+        6
+      ],
       "tasks": [
-        { "id": "5.1", "title": "Apply the WebSocket URL one-liner to ui/src/api.ts (derive scheme + host from window.location); commit (already done in 25abaaa)", "status": "completed" },
-        { "id": "5.2", "title": "Append SPAStaticFiles class + mount to api/main.py per Phase 5 (defined after all routes; falls back to index.html for unknown paths so React Router deep-links work); commit + push", "status": "pending" },
-        { "id": "5.3", "title": "Choose Option A (install Node 20 on VPS) or Option B (build locally + rsync); default A", "status": "pending" },
-        { "id": "5.4", "title": "(Option A) Install Node 20 on VPS via NodeSource setup script + apt install nodejs", "status": "pending" },
-        { "id": "5.5", "title": "Run npm ci && npm run build in ui/; verify ui/dist/index.html and assets/ present", "status": "pending" },
-        { "id": "5.6", "title": "Restart nesource-api so the SPAStaticFiles mount picks up the dist dir; verify curl --unix-socket .../ returns index.html and .../api/status returns JSON", "status": "pending" }
+        {
+          "id": "5.1",
+          "title": "Apply the WebSocket URL one-liner to ui/src/api.ts (derive scheme + host from window.location); commit (already done in 25abaaa)",
+          "status": "completed"
+        },
+        {
+          "id": "5.2",
+          "title": "Append SPAStaticFiles class + mount to api/main.py per Phase 5 (defined after all routes; falls back to index.html for unknown paths so React Router deep-links work); commit + push",
+          "status": "pending"
+        },
+        {
+          "id": "5.3",
+          "title": "Choose Option A (install Node 20 on VPS) or Option B (build locally + rsync); default A",
+          "status": "pending"
+        },
+        {
+          "id": "5.4",
+          "title": "(Option A) Install Node 20 on VPS via NodeSource setup script + apt install nodejs",
+          "status": "pending"
+        },
+        {
+          "id": "5.5",
+          "title": "Run npm ci && npm run build in ui/; verify ui/dist/index.html and assets/ present",
+          "status": "pending"
+        },
+        {
+          "id": "5.6",
+          "title": "Restart nesource-api so the SPAStaticFiles mount picks up the dist dir; verify curl --unix-socket .../ returns index.html and .../api/status returns JSON",
+          "status": "pending"
+        }
       ]
     },
     {
       "id": 6,
       "name": "Caddy integration + TLS + temporary gate",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "https://source.neoud.net serves the app via the existing maybe-caddy-1 Caddy (auto Let's Encrypt cert), gated by Caddy basic_auth; money.neoud.net continues to work unchanged.",
-      "blocks": [7],
+      "blocks": [
+        7
+      ],
       "tasks": [
-        { "id": "6.1", "title": "Generate bcrypt hash for the temp gate password: ssh root@VPS 'docker exec maybe-caddy-1 caddy hash-password --plaintext <TEMP_GATE_PASS>'", "status": "pending" },
-        { "id": "6.2", "title": "Add volume mount '- /run/nesource-api:/run/nesource-api:ro' to the caddy: service block in /root/docker-apps/maybe/compose.yml", "status": "pending" },
-        { "id": "6.3", "title": "Add source.neoud.net server block to /root/docker-apps/maybe/Caddyfile: basic_auth { <TEMP_GATE_USER> <bcrypt-hash> } + reverse_proxy unix//run/nesource-api/api.sock { transport http { read_timeout 1h write_timeout 1h } } + request_body { max_size 12MB }", "status": "pending" },
-        { "id": "6.4", "title": "Recreate Caddy container to pick up the new volume mount: cd /root/docker-apps/maybe && docker compose up -d caddy", "status": "pending" },
-        { "id": "6.5", "title": "Verify Caddy auto-fetched the Let's Encrypt cert for source.neoud.net (ls /data/caddy/certificates/.../source.neoud.net/ inside container after first HTTPS request)", "status": "pending" },
-        { "id": "6.6", "title": "Verify: curl -I https://source.neoud.net returns 401; with -u <user>:<pass> returns 200 + content-type:text/html; /api/status returns JSON; money.neoud.net still HTTP/2 200", "status": "pending" }
+        {
+          "id": "6.1",
+          "title": "Generate bcrypt hash for the temp gate password: ssh root@VPS 'docker exec maybe-caddy-1 caddy hash-password --plaintext <TEMP_GATE_PASS>'",
+          "status": "pending"
+        },
+        {
+          "id": "6.2",
+          "title": "Add volume mount '- /run/nesource-api:/run/nesource-api:ro' to the caddy: service block in /root/docker-apps/maybe/compose.yml",
+          "status": "pending"
+        },
+        {
+          "id": "6.3",
+          "title": "Add source.neoud.net server block to /root/docker-apps/maybe/Caddyfile: basic_auth { <TEMP_GATE_USER> <bcrypt-hash> } + reverse_proxy unix//run/nesource-api/api.sock { transport http { read_timeout 1h write_timeout 1h } } + request_body { max_size 12MB }",
+          "status": "pending"
+        },
+        {
+          "id": "6.4",
+          "title": "Recreate Caddy container to pick up the new volume mount: cd /root/docker-apps/maybe && docker compose up -d caddy",
+          "status": "pending"
+        },
+        {
+          "id": "6.5",
+          "title": "Verify Caddy auto-fetched the Let's Encrypt cert for source.neoud.net (ls /data/caddy/certificates/.../source.neoud.net/ inside container after first HTTPS request)",
+          "status": "pending"
+        },
+        {
+          "id": "6.6",
+          "title": "Verify: curl -I https://source.neoud.net returns 401; with -u <user>:<pass> returns 200 + content-type:text/html; /api/status returns JSON; money.neoud.net still HTTP/2 200",
+          "status": "pending"
+        }
       ]
     },
     {
@@ -119,14 +303,42 @@
       "name": "CI/CD wiring (GitHub Actions)",
       "status": "pending",
       "deliverable": "Push to main triggers GitHub Actions build + deploy; a trivial change is visible on source.neoud.net.",
-      "blocks": [8, 9, 10],
+      "blocks": [
+        8,
+        9,
+        10
+      ],
       "tasks": [
-        { "id": "7.1", "title": "Generate dedicated deploy SSH key locally: ssh-keygen -t ed25519 -f ~/.ssh/nesource_deploy -N \"\"", "status": "pending" },
-        { "id": "7.2", "title": "Append nesource_deploy.pub to /home/nesource/.ssh/authorized_keys on VPS (mode 600)", "status": "pending" },
-        { "id": "7.3", "title": "Add sudoers entry /etc/sudoers.d/nesource-deploy: nesource ALL=(root) NOPASSWD: /usr/bin/systemctl restart nesource-api, /usr/bin/systemctl status nesource-api", "status": "pending" },
-        { "id": "7.4", "title": "Add GitHub repo Actions secrets: VPS_HOST, VPS_USER=nesource, VPS_SSH_KEY (private key contents), VPS_PORT (if non-default)", "status": "pending" },
-        { "id": "7.5", "title": "Commit .github/workflows/deploy.yml per Phase 7 (checkout, setup-node, build UI, SSH setup, pre-deploy active-run guard via curl --unix-socket /run/nesource-api/api.sock, rsync repo + dist excluding .env + pipeline/config.py + venv + node_modules + .git, pip install, scripts/migrate.sh if present, restart) — already committed in 25abaaa + updated for socket", "status": "completed" },
-        { "id": "7.6", "title": "Push a trivial change to main; verify Actions run succeeds; verify change visible at https://source.neoud.net", "status": "pending" }
+        {
+          "id": "7.1",
+          "title": "Generate dedicated deploy SSH key locally: ssh-keygen -t ed25519 -f ~/.ssh/nesource_deploy -N \"\"",
+          "status": "pending"
+        },
+        {
+          "id": "7.2",
+          "title": "Append nesource_deploy.pub to /home/nesource/.ssh/authorized_keys on VPS (mode 600)",
+          "status": "pending"
+        },
+        {
+          "id": "7.3",
+          "title": "Add sudoers entry /etc/sudoers.d/nesource-deploy: nesource ALL=(root) NOPASSWD: /usr/bin/systemctl restart nesource-api, /usr/bin/systemctl status nesource-api",
+          "status": "pending"
+        },
+        {
+          "id": "7.4",
+          "title": "Add GitHub repo Actions secrets: VPS_HOST, VPS_USER=nesource, VPS_SSH_KEY (private key contents), VPS_PORT (if non-default)",
+          "status": "pending"
+        },
+        {
+          "id": "7.5",
+          "title": "Commit .github/workflows/deploy.yml per Phase 7 (checkout, setup-node, build UI, SSH setup, pre-deploy active-run guard via curl --unix-socket /run/nesource-api/api.sock, rsync repo + dist excluding .env + pipeline/config.py + venv + node_modules + .git, pip install, scripts/migrate.sh if present, restart) \u2014 already committed in 25abaaa + updated for socket",
+          "status": "completed"
+        },
+        {
+          "id": "7.6",
+          "title": "Push a trivial change to main; verify Actions run succeeds; verify change visible at https://source.neoud.net",
+          "status": "pending"
+        }
       ]
     },
     {
@@ -134,28 +346,110 @@
       "name": "Authentication (per-user accounts)",
       "status": "pending",
       "deliverable": "App reachable only after per-user app login (HTTP-only session cookie); /api/health (unauth) added; deploy guard switched to /api/health; temp nginx gate removed.",
-      "blocks": [9],
+      "blocks": [
+        9
+      ],
       "tasks": [
-        { "id": "8.1", "title": "Add passlib[bcrypt] and cryptography to requirements.txt", "status": "pending" },
-        { "id": "8.2", "title": "Write migrations/0001_users.sql: users(id, email UNIQUE, password_hash, is_admin, created_at) + sessions(token PK, user_id FK, created_at, expires_at, user_agent) + indexes", "status": "pending" },
-        { "id": "8.3", "title": "Implement api/auth.py: CryptContext bcrypt; create_session/revoke_session/cleanup_expired_sessions; get_user_from_token; get_current_user dependency; get_current_user_ws", "status": "pending" },
-        { "id": "8.4", "title": "Add endpoints in api/main.py: POST /api/auth/login (sets cookie), POST /api/auth/logout, GET /api/auth/me; cookie attrs HttpOnly, Secure, SameSite=Lax, Path=/, Max-Age=14d", "status": "pending" },
-        { "id": "8.5", "title": "Add GET /api/health (NO Depends) returning {ok: true, active_runs: int(runner.is_running)} — auth-exempt for the CI deploy guard", "status": "pending" },
-        { "id": "8.6", "title": "Add Depends(get_current_user) to every /api/* route except /api/auth/* and /api/health", "status": "pending" },
-        { "id": "8.7", "title": "Add WebSocket auth: ws_run calls get_current_user_ws after accept(); close 1008 if absent (per-run ownership check lands in Phase 9)", "status": "pending" },
-        { "id": "8.8", "title": "Implement scripts/seed_admin.py (--email, --password); INSERT ... ON CONFLICT UPDATE", "status": "pending" },
-        { "id": "8.9", "title": "Frontend: ui/src/pages/LoginPage.tsx (email + password form, POST /api/auth/login)", "status": "pending" },
-        { "id": "8.10", "title": "Frontend: ui/src/hooks/useAuth.ts (GET /api/auth/me on mount; expose user/loading/login/logout)", "status": "pending" },
-        { "id": "8.11", "title": "Frontend: ui/src/AuthGate.tsx wrapping <App />; render <LoginPage /> when !user", "status": "pending" },
-        { "id": "8.12", "title": "Frontend: update ui/src/api.ts fetch calls to include credentials: 'include'; add a logout button in the header", "status": "pending" },
-        { "id": "8.13", "title": "Update .github/workflows/deploy.yml pre-deploy guard to call /api/health and check active_runs > 0", "status": "pending" },
-        { "id": "8.14", "title": "Push to main; CI deploys (and applies migration 0001 automatically via scripts/migrate.sh)", "status": "pending" },
-        { "id": "8.15", "title": "Confirm 0001 applied: docker exec bh-postgres psql -c \"SELECT * FROM schema_migrations ORDER BY applied_at\"", "status": "pending" },
-        { "id": "8.16", "title": "Run scripts/seed_admin.py with <ADMIN_EMAIL>/<ADMIN_PASSWORD>", "status": "pending" },
-        { "id": "8.17", "title": "Test login flow in browser (Basic Auth + app login both required at this point); confirm dashboard, /api/auth/me, logout", "status": "pending" },
-        { "id": "8.18", "title": "Verify unauthenticated API returns 401 at the app layer (but /api/health stays 200)", "status": "pending" },
-        { "id": "8.19", "title": "Remove temporary basic_auth { ... } block from source.neoud.net in /root/docker-apps/maybe/Caddyfile; docker exec maybe-caddy-1 caddy reload --config /etc/caddy/Caddyfile (no container restart needed)", "status": "pending" },
-        { "id": "8.20", "title": "Verify final state: visiting https://source.neoud.net shows only the app's LoginPage; curl /api/status returns 401 (no Caddy Basic Auth prompt); curl /api/health returns 200", "status": "pending" }
+        {
+          "id": "8.1",
+          "title": "Add passlib[bcrypt] and cryptography to requirements.txt",
+          "status": "pending"
+        },
+        {
+          "id": "8.2",
+          "title": "Write migrations/0001_users.sql: users(id, email UNIQUE, password_hash, is_admin, created_at) + sessions(token PK, user_id FK, created_at, expires_at, user_agent) + indexes",
+          "status": "pending"
+        },
+        {
+          "id": "8.3",
+          "title": "Implement api/auth.py: CryptContext bcrypt; create_session/revoke_session/cleanup_expired_sessions; get_user_from_token; get_current_user dependency; get_current_user_ws",
+          "status": "pending"
+        },
+        {
+          "id": "8.4",
+          "title": "Add endpoints in api/main.py: POST /api/auth/login (sets cookie), POST /api/auth/logout, GET /api/auth/me; cookie attrs HttpOnly, Secure, SameSite=Lax, Path=/, Max-Age=14d",
+          "status": "pending"
+        },
+        {
+          "id": "8.5",
+          "title": "Add GET /api/health (NO Depends) returning {ok: true, active_runs: int(runner.is_running)} \u2014 auth-exempt for the CI deploy guard",
+          "status": "pending"
+        },
+        {
+          "id": "8.6",
+          "title": "Add Depends(get_current_user) to every /api/* route except /api/auth/* and /api/health",
+          "status": "pending"
+        },
+        {
+          "id": "8.7",
+          "title": "Add WebSocket auth: ws_run calls get_current_user_ws after accept(); close 1008 if absent (per-run ownership check lands in Phase 9)",
+          "status": "pending"
+        },
+        {
+          "id": "8.8",
+          "title": "Implement scripts/seed_admin.py (--email, --password); INSERT ... ON CONFLICT UPDATE",
+          "status": "pending"
+        },
+        {
+          "id": "8.9",
+          "title": "Frontend: ui/src/pages/LoginPage.tsx (email + password form, POST /api/auth/login)",
+          "status": "pending"
+        },
+        {
+          "id": "8.10",
+          "title": "Frontend: ui/src/hooks/useAuth.ts (GET /api/auth/me on mount; expose user/loading/login/logout)",
+          "status": "pending"
+        },
+        {
+          "id": "8.11",
+          "title": "Frontend: ui/src/AuthGate.tsx wrapping <App />; render <LoginPage /> when !user",
+          "status": "pending"
+        },
+        {
+          "id": "8.12",
+          "title": "Frontend: update ui/src/api.ts fetch calls to include credentials: 'include'; add a logout button in the header",
+          "status": "pending"
+        },
+        {
+          "id": "8.13",
+          "title": "Update .github/workflows/deploy.yml pre-deploy guard to call /api/health and check active_runs > 0",
+          "status": "pending"
+        },
+        {
+          "id": "8.14",
+          "title": "Push to main; CI deploys (and applies migration 0001 automatically via scripts/migrate.sh)",
+          "status": "pending"
+        },
+        {
+          "id": "8.15",
+          "title": "Confirm 0001 applied: docker exec bh-postgres psql -c \"SELECT * FROM schema_migrations ORDER BY applied_at\"",
+          "status": "pending"
+        },
+        {
+          "id": "8.16",
+          "title": "Run scripts/seed_admin.py with <ADMIN_EMAIL>/<ADMIN_PASSWORD>",
+          "status": "pending"
+        },
+        {
+          "id": "8.17",
+          "title": "Test login flow in browser (Basic Auth + app login both required at this point); confirm dashboard, /api/auth/me, logout",
+          "status": "pending"
+        },
+        {
+          "id": "8.18",
+          "title": "Verify unauthenticated API returns 401 at the app layer (but /api/health stays 200)",
+          "status": "pending"
+        },
+        {
+          "id": "8.19",
+          "title": "Remove temporary basic_auth { ... } block from source.neoud.net in /root/docker-apps/maybe/Caddyfile; docker exec maybe-caddy-1 caddy reload --config /etc/caddy/Caddyfile (no container restart needed)",
+          "status": "pending"
+        },
+        {
+          "id": "8.20",
+          "title": "Verify final state: visiting https://source.neoud.net shows only the app's LoginPage; curl /api/status returns 401 (no Caddy Basic Auth prompt); curl /api/health returns 200",
+          "status": "pending"
+        }
       ]
     },
     {
@@ -163,25 +457,95 @@
       "name": "Multi-tenant schema + per-user config (incl. per-user Notion, encrypted)",
       "status": "pending",
       "deliverable": "Per-user data isolation live; per-user Notion config (encrypted at rest); pipeline/config.py rewrite path retired; WebSocket subscriber authorized against run ownership.",
-      "blocks": [10],
+      "blocks": [
+        10
+      ],
       "tasks": [
-        { "id": "9.1", "title": "Write migrations/0002_tenancy.sql: ALTER pipeline_runs + smb_leads ADD user_id; CREATE user_pipeline_config with notion_api_key_enc BYTEA; backfill admin; SET NOT NULL; indexes", "status": "pending" },
-        { "id": "9.2", "title": "Implement pipeline/secrets.py (Fernet encrypt/decrypt using NESOURCE_SECRET_KEY)", "status": "pending" },
-        { "id": "9.3", "title": "Implement pipeline/user_config.py (get_config / update_config; encrypt notion_api_key on write, decrypt on read)", "status": "pending" },
-        { "id": "9.4", "title": "Update pipeline/db.py: add user_id to LEAD_COLUMNS and INSERT_LEAD_SQL; user-filtered read helpers", "status": "pending" },
-        { "id": "9.5", "title": "Update api/db_queries.py: create_run takes user_id; get_runs / get_stats / get_leads_by_run_id filter by user_id", "status": "pending" },
-        { "id": "9.6", "title": "Update api/main.py: every /api/* read filters by current_user.id; POST /api/upload-csv tags inserted leads with user_id; delete _write_config_list / _write_config_scalar / CONFIG_PATH; GET/PUT /api/config use user_config", "status": "pending" },
-        { "id": "9.7", "title": "Update api/main.py ws_run: after auth, authorize subscriber against the run's user_id (lookup via active_runs dict or pipeline_runs.user_id); close 1008 if mismatch — every user, no admin override", "status": "pending" },
-        { "id": "9.8", "title": "Update api/pipeline_runner.py: start_run(user_id) and start_csv_run(user_id, lead_ids) propagate user_id", "status": "pending" },
-        { "id": "9.9", "title": "Update pipeline/run.py: run_pipeline / run_csv_pipeline take user_id; load search config from user_config; tag inserted leads", "status": "pending" },
-        { "id": "9.10", "title": "Update pipeline/notion.py: accept explicit (api_key, database_id); caller chooses per-user or env fallback", "status": "pending" },
-        { "id": "9.11", "title": "Frontend: extend settings panel with Notion API key (write-only) + Notion DB ID; PUT /api/config payload contract for nullable/empty-string semantics", "status": "pending" },
-        { "id": "9.12", "title": "Push to main; CI deploys and applies migration 0002 automatically via scripts/migrate.sh", "status": "pending" },
-        { "id": "9.13", "title": "Verify backfill: SELECT user_id, COUNT(*) FROM smb_leads GROUP BY user_id shows all rows on admin id", "status": "pending" },
-        { "id": "9.14", "title": "Create second non-admin user via seed_admin.py + UPDATE users SET is_admin=false", "status": "pending" },
-        { "id": "9.15", "title": "Verify isolation: log in as second user; lead list, runs, stats are empty; create a run; verify ownership", "status": "pending" },
-        { "id": "9.16", "title": "Verify WebSocket isolation: user A's session cannot subscribe to user B's run_id (close 1008)", "status": "pending" },
-        { "id": "9.17", "title": "Remove --exclude='pipeline/config.py' from .github/workflows/deploy.yml; commit", "status": "pending" }
+        {
+          "id": "9.1",
+          "title": "Write migrations/0002_tenancy.sql: ALTER pipeline_runs + smb_leads ADD user_id; CREATE user_pipeline_config with notion_api_key_enc BYTEA; backfill admin; SET NOT NULL; indexes",
+          "status": "pending"
+        },
+        {
+          "id": "9.2",
+          "title": "Implement pipeline/secrets.py (Fernet encrypt/decrypt using NESOURCE_SECRET_KEY)",
+          "status": "pending"
+        },
+        {
+          "id": "9.3",
+          "title": "Implement pipeline/user_config.py (get_config / update_config; encrypt notion_api_key on write, decrypt on read)",
+          "status": "pending"
+        },
+        {
+          "id": "9.4",
+          "title": "Update pipeline/db.py: add user_id to LEAD_COLUMNS and INSERT_LEAD_SQL; user-filtered read helpers",
+          "status": "pending"
+        },
+        {
+          "id": "9.5",
+          "title": "Update api/db_queries.py: create_run takes user_id; get_runs / get_stats / get_leads_by_run_id filter by user_id",
+          "status": "pending"
+        },
+        {
+          "id": "9.6",
+          "title": "Update api/main.py: every /api/* read filters by current_user.id; POST /api/upload-csv tags inserted leads with user_id; delete _write_config_list / _write_config_scalar / CONFIG_PATH; GET/PUT /api/config use user_config",
+          "status": "pending"
+        },
+        {
+          "id": "9.7",
+          "title": "Update api/main.py ws_run: after auth, authorize subscriber against the run's user_id (lookup via active_runs dict or pipeline_runs.user_id); close 1008 if mismatch \u2014 every user, no admin override",
+          "status": "pending"
+        },
+        {
+          "id": "9.8",
+          "title": "Update api/pipeline_runner.py: start_run(user_id) and start_csv_run(user_id, lead_ids) propagate user_id",
+          "status": "pending"
+        },
+        {
+          "id": "9.9",
+          "title": "Update pipeline/run.py: run_pipeline / run_csv_pipeline take user_id; load search config from user_config; tag inserted leads",
+          "status": "pending"
+        },
+        {
+          "id": "9.10",
+          "title": "Update pipeline/notion.py: accept explicit (api_key, database_id); caller chooses per-user or env fallback",
+          "status": "pending"
+        },
+        {
+          "id": "9.11",
+          "title": "Frontend: extend settings panel with Notion API key (write-only) + Notion DB ID; PUT /api/config payload contract for nullable/empty-string semantics",
+          "status": "pending"
+        },
+        {
+          "id": "9.12",
+          "title": "Push to main; CI deploys and applies migration 0002 automatically via scripts/migrate.sh",
+          "status": "pending"
+        },
+        {
+          "id": "9.13",
+          "title": "Verify backfill: SELECT user_id, COUNT(*) FROM smb_leads GROUP BY user_id shows all rows on admin id",
+          "status": "pending"
+        },
+        {
+          "id": "9.14",
+          "title": "Create second non-admin user via seed_admin.py + UPDATE users SET is_admin=false",
+          "status": "pending"
+        },
+        {
+          "id": "9.15",
+          "title": "Verify isolation: log in as second user; lead list, runs, stats are empty; create a run; verify ownership",
+          "status": "pending"
+        },
+        {
+          "id": "9.16",
+          "title": "Verify WebSocket isolation: user A's session cannot subscribe to user B's run_id (close 1008)",
+          "status": "pending"
+        },
+        {
+          "id": "9.17",
+          "title": "Remove --exclude='pipeline/config.py' from .github/workflows/deploy.yml; commit",
+          "status": "pending"
+        }
       ]
     },
     {
@@ -191,60 +555,248 @@
       "deliverable": "N pipelines (default 3) run in parallel within the uvicorn process; per-user pause/status; 429 above cap.",
       "blocks": [],
       "tasks": [
-        { "id": "10.1", "title": "Refactor api/pipeline_runner.py: replace module globals (is_running, pause_event, active_emit) with active_runs dict keyed by run_id holding {user_id, started_at, is_paused, pause_event, queue, emit}", "status": "pending" },
-        { "id": "10.2", "title": "Bump ThreadPoolExecutor(max_workers=int(os.getenv('NESOURCE_MAX_CONCURRENT_RUNS','3')))", "status": "pending" },
-        { "id": "10.3", "title": "start_run / start_csv_run: 429 if len(active_runs) >= cap; otherwise create entry; submit to executor; clean up in finally", "status": "pending" },
-        { "id": "10.4", "title": "pause_run(run_id) / resume_run(run_id) operate on the per-run pause event; 404 (don't leak existence) if user doesn't own the run", "status": "pending" },
-        { "id": "10.5", "title": "Update GET /api/status: return {active_runs: [{run_id, user_id, started_at, is_paused}]} filtered to current_user.id only — no admin override", "status": "pending" },
-        { "id": "10.6", "title": "Update GET /api/health body to return {ok: true, active_runs: len(runner.active_runs)} (stable shape for deploy guard)", "status": "pending" },
-        { "id": "10.7", "title": "Move pause/resume endpoints to POST /api/runs/{run_id}/pause and /api/runs/{run_id}/resume (path param); drop the old single-run pause endpoints", "status": "pending" },
-        { "id": "10.8", "title": "Frontend: replace single-run banner with active-runs list (current user); disable Run button at concurrency cap; tooltip explains", "status": "pending" },
-        { "id": "10.9", "title": "Push to main; CI deploys", "status": "pending" },
-        { "id": "10.10", "title": "End-to-end test: two browsers / two users both click Run; verify parallel progress, isolated WebSocket streams, independent pause/resume", "status": "pending" },
-        { "id": "10.11", "title": "Stress check: trigger 4th run when cap=3 returns 429; succeeds once a slot frees", "status": "pending" }
+        {
+          "id": "10.1",
+          "title": "Refactor api/pipeline_runner.py: replace module globals (is_running, pause_event, active_emit) with active_runs dict keyed by run_id holding {user_id, started_at, is_paused, pause_event, queue, emit}",
+          "status": "pending"
+        },
+        {
+          "id": "10.2",
+          "title": "Bump ThreadPoolExecutor(max_workers=int(os.getenv('NESOURCE_MAX_CONCURRENT_RUNS','3')))",
+          "status": "pending"
+        },
+        {
+          "id": "10.3",
+          "title": "start_run / start_csv_run: 429 if len(active_runs) >= cap; otherwise create entry; submit to executor; clean up in finally",
+          "status": "pending"
+        },
+        {
+          "id": "10.4",
+          "title": "pause_run(run_id) / resume_run(run_id) operate on the per-run pause event; 404 (don't leak existence) if user doesn't own the run",
+          "status": "pending"
+        },
+        {
+          "id": "10.5",
+          "title": "Update GET /api/status: return {active_runs: [{run_id, user_id, started_at, is_paused}]} filtered to current_user.id only \u2014 no admin override",
+          "status": "pending"
+        },
+        {
+          "id": "10.6",
+          "title": "Update GET /api/health body to return {ok: true, active_runs: len(runner.active_runs)} (stable shape for deploy guard)",
+          "status": "pending"
+        },
+        {
+          "id": "10.7",
+          "title": "Move pause/resume endpoints to POST /api/runs/{run_id}/pause and /api/runs/{run_id}/resume (path param); drop the old single-run pause endpoints",
+          "status": "pending"
+        },
+        {
+          "id": "10.8",
+          "title": "Frontend: replace single-run banner with active-runs list (current user); disable Run button at concurrency cap; tooltip explains",
+          "status": "pending"
+        },
+        {
+          "id": "10.9",
+          "title": "Push to main; CI deploys",
+          "status": "pending"
+        },
+        {
+          "id": "10.10",
+          "title": "End-to-end test: two browsers / two users both click Run; verify parallel progress, isolated WebSocket streams, independent pause/resume",
+          "status": "pending"
+        },
+        {
+          "id": "10.11",
+          "title": "Stress check: trigger 4th run when cap=3 returns 429; succeeds once a slot frees",
+          "status": "pending"
+        }
       ]
     },
     {
       "id": 11,
       "name": "Backups & operations",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "Daily pg_dump with 14-day retention; restore rehearsed; migration workflow documented; ops cheat-sheet verified against the running system.",
       "blocks": [],
       "tasks": [
-        { "id": "11.1", "title": "Create /home/nesource/backups (chmod 700, owned by nesource)", "status": "pending" },
-        { "id": "11.2", "title": "Add nesource crontab entry: 0 3 * * * docker exec bh-postgres pg_dump -U <PG_USER> <PG_DB> | gzip > /home/nesource/backups/nesource-$(date +\\%Y\\%m\\%d).sql.gz", "status": "pending" },
-        { "id": "11.3", "title": "Add retention cron: 30 3 * * * find /home/nesource/backups -name 'nesource-*.sql.gz' -mtime +14 -delete", "status": "pending" },
-        { "id": "11.4", "title": "Enable DigitalOcean droplet snapshots (paid) — at minimum weekly", "status": "pending" },
-        { "id": "11.5", "title": "Rehearse a restore into nesource_restore_test DB; verify row counts; drop test DB", "status": "pending" },
-        { "id": "11.6", "title": "Document the migration workflow per Phase 11 (script committed in Phase 2; add new migrations as migrations/NNNN_<name>.sql; CI applies on next deploy)", "status": "pending" },
-        { "id": "11.7", "title": "Confirm operations cheat-sheet (logs / restart / status / DB shell / migrate / cert renew) is accurate against the running system", "status": "pending" }
+        {
+          "id": "11.1",
+          "title": "Create /home/nesource/backups (chmod 700, owned by nesource)",
+          "status": "pending"
+        },
+        {
+          "id": "11.2",
+          "title": "Add nesource crontab entry: 0 3 * * * docker exec bh-postgres pg_dump -U <PG_USER> <PG_DB> | gzip > /home/nesource/backups/nesource-$(date +\\%Y\\%m\\%d).sql.gz",
+          "status": "pending"
+        },
+        {
+          "id": "11.3",
+          "title": "Add retention cron: 30 3 * * * find /home/nesource/backups -name 'nesource-*.sql.gz' -mtime +14 -delete",
+          "status": "pending"
+        },
+        {
+          "id": "11.4",
+          "title": "Enable DigitalOcean droplet snapshots (paid) \u2014 at minimum weekly",
+          "status": "pending"
+        },
+        {
+          "id": "11.5",
+          "title": "Rehearse a restore into nesource_restore_test DB; verify row counts; drop test DB",
+          "status": "pending"
+        },
+        {
+          "id": "11.6",
+          "title": "Document the migration workflow per Phase 11 (script committed in Phase 2; add new migrations as migrations/NNNN_<name>.sql; CI applies on next deploy)",
+          "status": "pending"
+        },
+        {
+          "id": "11.7",
+          "title": "Confirm operations cheat-sheet (logs / restart / status / DB shell / migrate / cert renew) is accurate against the running system",
+          "status": "pending"
+        }
       ]
     }
   ],
   "deferred": [
-    { "id": "D1", "title": "APScheduler recurring runs (UI-configurable schedule)", "notes": "Stopgap: system cron hitting POST /api/runs with a session cookie via curl." },
-    { "id": "D2", "title": "In-house CRM (successor to Notion)", "notes": "Design TBD." },
-    { "id": "D3", "title": "Team tenancy (users belong to a team that owns the data)", "notes": "Current tenancy is per-user." },
-    { "id": "D4", "title": "Per-client API keys / billing layer", "notes": "Needed once clients are real strangers and BH-paid spend doesn't scale." },
-    { "id": "D5", "title": "Staging environment", "notes": "Second VPS or namespace for pre-prod testing." },
-    { "id": "D6", "title": "CI test gating", "notes": "Run pytest in CI and block deploy on failure." },
-    { "id": "D7", "title": "Per-user concurrency limits", "notes": "Current cap is global; per-user is a later refinement." },
-    { "id": "D8", "title": "Horizontal scaling (Tier 3)", "notes": "Pull run state out of process memory (Redis / Postgres LISTEN-NOTIFY) so multiple workers / replicas can share it." },
-    { "id": "D9", "title": "Frontend asset CDN", "notes": "Cloudflare in front of nginx, or push to object storage. Internal-scale doesn't need it." },
-    { "id": "D10", "title": "Admin endpoint for user management (create/disable users from the UI)", "notes": "Until built, use scripts/seed_admin.py via SSH." }
+    {
+      "id": "D1",
+      "title": "APScheduler recurring runs (UI-configurable schedule)",
+      "notes": "Stopgap: system cron hitting POST /api/runs with a session cookie via curl."
+    },
+    {
+      "id": "D2",
+      "title": "In-house CRM (successor to Notion)",
+      "notes": "Design TBD."
+    },
+    {
+      "id": "D3",
+      "title": "Team tenancy (users belong to a team that owns the data)",
+      "notes": "Current tenancy is per-user."
+    },
+    {
+      "id": "D4",
+      "title": "Per-client API keys / billing layer",
+      "notes": "Needed once clients are real strangers and BH-paid spend doesn't scale."
+    },
+    {
+      "id": "D5",
+      "title": "Staging environment",
+      "notes": "Second VPS or namespace for pre-prod testing."
+    },
+    {
+      "id": "D6",
+      "title": "CI test gating",
+      "notes": "Run pytest in CI and block deploy on failure."
+    },
+    {
+      "id": "D7",
+      "title": "Per-user concurrency limits",
+      "notes": "Current cap is global; per-user is a later refinement."
+    },
+    {
+      "id": "D8",
+      "title": "Horizontal scaling (Tier 3)",
+      "notes": "Pull run state out of process memory (Redis / Postgres LISTEN-NOTIFY) so multiple workers / replicas can share it."
+    },
+    {
+      "id": "D9",
+      "title": "Frontend asset CDN",
+      "notes": "Cloudflare in front of nginx, or push to object storage. Internal-scale doesn't need it."
+    },
+    {
+      "id": "D10",
+      "title": "Admin endpoint for user management (create/disable users from the UI)",
+      "notes": "Until built, use scripts/seed_admin.py via SSH."
+    }
   ],
   "credentialsNeeded": [
-    { "key": "VPS_IP", "usedInPhases": [1, 2, 7], "notes": "Confirmed 137.184.11.14 (Ubuntu 24.04.3 LTS, ssh as root via ~/.ssh/id_ed25519). SHARED with money.neoud.net (Maybe Finance install + maybe-caddy-1)." },
-    { "key": "VPS_ROOT user + SSH key", "usedInPhases": [2], "notes": "root via ~/.ssh/id_ed25519 (passphraseless). nesource user created in Phase 2 §2.2." },
-    { "key": "PG_USER / PG_PASSWORD / PG_DB / port mapping", "usedInPhases": [2, 3, 11], "notes": "Inside bh-postgres container. Confirmed: user bh_admin, port 5432 mapped to host." },
-    { "key": ".env secret values", "usedInPhases": [3], "notes": "Source: /Users/neoudhaile/Desktop/bh-pipeline/.env. Copied to VPS with DB_HOST rewritten to 127.0.0.1 + NESOURCE_SECRET_KEY (Fernet) + NESOURCE_MAX_CONCURRENT_RUNS=3 appended." },
-    { "key": "DNS provider control for neoud.net", "usedInPhases": [1], "notes": "Create A record source.neoud.net → 137.184.11.14." },
-    { "key": "Temp gate creds (TEMP_GATE_USER / TEMP_GATE_PASS)", "usedInPhases": [6], "notes": "For Caddy basic_auth { ... } block. Hash generated via docker exec maybe-caddy-1 caddy hash-password. Removed in Phase 8." },
-    { "key": "GitHub repo admin", "usedInPhases": [7], "notes": "Actions secrets + deploy key." },
-    { "key": "Deploy SSH keypair", "usedInPhases": [7], "notes": "Generated locally; public on VPS, private as VPS_SSH_KEY secret." },
-    { "key": "ADMIN_EMAIL / ADMIN_PASSWORD", "usedInPhases": [8], "notes": "First app user." },
-    { "key": "Second user email + password (test isolation)", "usedInPhases": [9], "notes": "For verifying multi-tenant isolation." },
-    { "key": "NESOURCE_MAX_CONCURRENT_RUNS value", "usedInPhases": [10], "notes": "Default 3." },
-    { "key": "DigitalOcean snapshots enablement (paid)", "usedInPhases": [11], "notes": "Off-box backup." }
+    {
+      "key": "VPS_IP",
+      "usedInPhases": [
+        1,
+        2,
+        7
+      ],
+      "notes": "Confirmed 137.184.11.14 (Ubuntu 24.04.3 LTS, ssh as root via ~/.ssh/id_ed25519). SHARED with money.neoud.net (Maybe Finance install + maybe-caddy-1)."
+    },
+    {
+      "key": "VPS_ROOT user + SSH key",
+      "usedInPhases": [
+        2
+      ],
+      "notes": "root via ~/.ssh/id_ed25519 (passphraseless). nesource user created in Phase 2 \u00a72.2."
+    },
+    {
+      "key": "PG_USER / PG_PASSWORD / PG_DB / port mapping",
+      "usedInPhases": [
+        2,
+        3,
+        11
+      ],
+      "notes": "Inside bh-postgres container. Confirmed: user bh_admin, port 5432 mapped to host."
+    },
+    {
+      "key": ".env secret values",
+      "usedInPhases": [
+        3
+      ],
+      "notes": "Source: /Users/neoudhaile/Desktop/bh-pipeline/.env. Copied to VPS with DB_HOST rewritten to 127.0.0.1 + NESOURCE_SECRET_KEY (Fernet) + NESOURCE_MAX_CONCURRENT_RUNS=3 appended."
+    },
+    {
+      "key": "DNS provider control for neoud.net",
+      "usedInPhases": [
+        1
+      ],
+      "notes": "Create A record source.neoud.net \u2192 137.184.11.14."
+    },
+    {
+      "key": "Temp gate creds (TEMP_GATE_USER / TEMP_GATE_PASS)",
+      "usedInPhases": [
+        6
+      ],
+      "notes": "For Caddy basic_auth { ... } block. Hash generated via docker exec maybe-caddy-1 caddy hash-password. Removed in Phase 8."
+    },
+    {
+      "key": "GitHub repo admin",
+      "usedInPhases": [
+        7
+      ],
+      "notes": "Actions secrets + deploy key."
+    },
+    {
+      "key": "Deploy SSH keypair",
+      "usedInPhases": [
+        7
+      ],
+      "notes": "Generated locally; public on VPS, private as VPS_SSH_KEY secret."
+    },
+    {
+      "key": "ADMIN_EMAIL / ADMIN_PASSWORD",
+      "usedInPhases": [
+        8
+      ],
+      "notes": "First app user."
+    },
+    {
+      "key": "Second user email + password (test isolation)",
+      "usedInPhases": [
+        9
+      ],
+      "notes": "For verifying multi-tenant isolation."
+    },
+    {
+      "key": "NESOURCE_MAX_CONCURRENT_RUNS value",
+      "usedInPhases": [
+        10
+      ],
+      "notes": "Default 3."
+    },
+    {
+      "key": "DigitalOcean snapshots enablement (paid)",
+      "usedInPhases": [
+        11
+      ],
+      "notes": "Off-box backup."
+    }
   ]
 }

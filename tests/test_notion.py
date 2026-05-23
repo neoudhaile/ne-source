@@ -410,6 +410,27 @@ def test_background_text_drops_empty_clauses():
     assert 'revenue' not in text.lower()
 
 
+def test_background_text_surfaces_tentative_website_candidate():
+    """A tentative website_candidate is rendered in the Background so reps
+    can verify and promote it manually."""
+    import json
+    lead = {
+        'company': 'Acme',
+        'enrichment_meta': json.dumps({
+            'website_candidate': {
+                'url': 'https://maybe-acme.com',
+                'confidence': 'tentative',
+                'signals': {'name_in_content': True, 'llm_verdict': 'unsure'},
+            }
+        }),
+    }
+    text = mod._background_text(lead)
+    assert 'Possible website' in text
+    assert 'https://maybe-acme.com' in text
+    assert 'tentative' in text.lower()
+    assert 'unsure' in text
+
+
 def test_background_text_all_empty_returns_sentinel():
     lead = {'company': 'Acme'}
     assert mod._background_text(lead) == mod.BACKGROUND_EMPTY

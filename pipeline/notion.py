@@ -243,6 +243,20 @@ def _background_text(lead: dict) -> str:
     if system_notes_line and sentences:
         parts.append(f'System notes: {system_notes_line}')
 
+    # Tentative domain-recovery candidate, if any — surfaces for human
+    # verification. Always rendered even when nothing else is present, so
+    # the rep sees the possible site instead of "no background available".
+    candidate = meta.get('website_candidate') if isinstance(meta, dict) else None
+    if isinstance(candidate, dict) and candidate.get('url'):
+        line = (
+            f"Possible website (tentative — needs verification): "
+            f"{candidate['url']}"
+        )
+        verdict = (candidate.get('signals') or {}).get('llm_verdict')
+        if verdict:
+            line += f' [LLM verdict: {verdict}]'
+        parts.append(line)
+
     if not parts:
         return BACKGROUND_EMPTY
     return '\n\n'.join(parts)

@@ -212,3 +212,26 @@ def test_find_company_website_returns_domain_recovery_result_dataclass():
     assert result.tentative_url is None
     assert result.signals == {}
     assert result.rejected == []
+
+
+def test_collect_candidates_pools_and_dedupes_across_sources():
+    """_collect_candidates pools URLs from all sources and dedupes by canonical URL."""
+    import pipeline.google_search as mod
+
+    with patch.dict('os.environ', {'GOOGLE_CSE_API_KEY': 'k', 'GOOGLE_CSE_ID': 'cx'}, clear=False), \
+         patch.object(mod, '_openmart_search', return_value=['https://acme.com/about']), \
+         patch.object(mod, '_cse_search', side_effect=[
+             ['https://acme.com/'],
+             ['https://other.com'],
+             ['https://acme.com/contact'],
+         ]), \
+         patch.object(mod, '_guess_domain_candidates', return_value=[]):
+        candidates = mod._collect_candidates(
+            'Acme Industrial', city='Downey', state='CA',
+        )
+
+    canonicals = [c.canonical_url for c in candidates]
+    assert canonicals.count('https://acme.com') == 1
+    assert 'https://other.com' in canonicals
+    acme = next(c for c in candidates if c.canonical_url == 'https://acme.com')
+    assert acme.provider == 'google_cse'

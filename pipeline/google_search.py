@@ -53,6 +53,9 @@ LINKEDIN_SLUG_STOPWORDS = {
 }
 
 
+_SOURCE_PRIORITY = ['google_cse', 'orth_skill', 'openmart', 'domain_guess']
+
+
 @dataclass
 class DomainRecoveryResult:
     """Outcome of a domain-recovery attempt.
@@ -69,6 +72,20 @@ class DomainRecoveryResult:
     tentative_url: str | None = None
     signals: dict = field(default_factory=dict)
     rejected: list[dict] = field(default_factory=list)
+
+
+@dataclass
+class Candidate:
+    """A single URL candidate harvested from a search source.
+
+    ``search_rank`` is the position within its source's result list; lower is
+    better. Source priority (CSE → Orth → Openmart → guesser) is applied
+    separately during pre-ranking.
+    """
+    url: str
+    canonical_url: str
+    provider: str
+    search_rank: int
 
 
 def _root_domain(url: str) -> str:
@@ -373,6 +390,70 @@ def _verify_candidate(
 
     linkedin = str(company_linkedin or '').strip().lower()
     return bool(linkedin and linkedin in text)
+
+
+def _collect_candidates(
+    company: str,
+    address: str | None = None,
+    city: str | None = None,
+    state: str | None = None,
+    company_linkedin: str | None = None,
+    zipcode: str | None = None,
+) -> list[Candidate]:
+    """Pool candidate URLs across configured sources, deduped by canonical URL.
+
+    Order is primary by source priority (CSE → Orth → Openmart → guesser),
+    then by each source's own search rank. A source's failure does not block
+    the others.
+    """
+    sources: list[tuple[str, object]] = []
+    if os.getenv('GOOGLE_CSE_API_KEY', '').strip() and os.getenv('GOOGLE_CSE_ID', '').strip():
+        sources.append(('google_cse', _cse_search))
+    if os.getenv('ORTH_FIND_WEBSITE_PATH', '').strip():
+        sources.append(('orth_skill', _orth_search))
+    sources.append(('openmart', _openmart_search))
+
+    variants = _query_variants(
+        company,
+        address=address,
+        city=city,
+        state=state,
+        company_linkedin=company_linkedin,
+        zipcode=zipcode,
+    )
+
+    pooled: list[Candidate] = []
+    seen: set[str] = set()
+
+    def add(provider: str, url: str, rank: int) -> None:
+        url = _ensure_url(url)
+        if not url or _is_rejected(url):
+            return
+        canonical = _canonical(url)
+        if canonical in seen:
+            return
+        seen.add(canonical)
+        pooled.append(Candidate(
+            url=url,
+            canonical_url=canonical,
+            provider=provider,
+            search_rank=rank,
+        ))
+
+    for provider, search_fn in sources:
+        try:
+            for variant in variants:
+                for rank, url in enumerate(search_fn(variant)):
+                    add(provider, url, rank)
+        except Exception as exc:
+            logger.warning('Domain recovery source %s failed: %s', provider, exc)
+
+    for rank, url in enumerate(_guess_domain_candidates(
+        company, company_linkedin=company_linkedin,
+    )):
+        add('domain_guess', url, rank)
+
+    return pooled
 
 
 def find_company_website_with_provider(

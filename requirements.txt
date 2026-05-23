@@ -30,6 +30,7 @@ idna==3.11
 multidict==6.7.1
 nest-asyncio==1.6.0
 parsimonious==0.10.0
+passlib[bcrypt]==1.7.4
 propcache==0.4.1
 psycopg2-binary==2.9.11
 pycryptodome==3.23.0

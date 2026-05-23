@@ -3,7 +3,10 @@ import os
 import asyncio
 import re
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, UploadFile, File
+from fastapi import (
+    FastAPI, WebSocket, WebSocketDisconnect, HTTPException,
+    UploadFile, File, Depends, Response, Request, Cookie,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
@@ -16,6 +19,8 @@ from api.models import (
     ConfigPayload, TriggerResponse
 )
 import api.pipeline_runner as runner
+from api import auth
+from api.auth import get_current_user, get_current_user_ws, LoginRequest, UserResponse
 
 app = FastAPI(title="Ne'Source API")
 
@@ -74,10 +79,60 @@ def _get_next_run_at() -> str | None:
     return None
 
 
+# ── Auth + health ───────────────────────────────────────────────────────────
+# These four are the ONLY /api/* routes that don't require a session cookie.
+
+@app.get('/api/health')
+def health():
+    """Auth-exempt liveness probe (used by the CI deploy guard).
+    Phase 10 swaps the body to {'ok': True, 'active_runs': len(runner.active_runs)}."""
+    return {
+        'ok': True,
+        'active_runs': int(getattr(runner, 'is_running', False)),
+    }
+
+
+@app.post('/api/auth/login', response_model=UserResponse)
+def auth_login(req: LoginRequest, request: Request, response: Response):
+    user = auth.get_user_by_email(req.email)
+    if not user or not auth.verify_password(req.password, user['password_hash']):
+        raise HTTPException(status_code=401, detail='Invalid email or password')
+    token, _expires = auth.create_session(
+        user['id'],
+        user_agent=request.headers.get('user-agent'),
+    )
+    # Opportunistic cleanup of stale rows (cheap; only on login).
+    auth.cleanup_expired_sessions()
+    response.set_cookie(
+        key=auth.COOKIE_NAME,
+        value=token,
+        max_age=int(auth.SESSION_TTL.total_seconds()),
+        httponly=True,
+        secure=auth.SECURE_COOKIES,
+        samesite='lax',
+        path='/',
+    )
+    return {'id': user['id'], 'email': user['email'], 'is_admin': user['is_admin']}
+
+
+@app.post('/api/auth/logout', status_code=204)
+def auth_logout(
+    response: Response,
+    nesource_session: str | None = Cookie(default=None),
+):
+    auth.revoke_session(nesource_session)
+    response.delete_cookie(auth.COOKIE_NAME, path='/')
+
+
+@app.get('/api/auth/me', response_model=UserResponse)
+def auth_me(user: dict = Depends(get_current_user)):
+    return user
+
+
 # ── Routes ──────────────────────────────────────────────────────────────────
 
 @app.post('/api/runs', response_model=TriggerResponse)
-async def trigger_run():
+async def trigger_run(_user: dict = Depends(get_current_user)):
     if runner.is_running:
         raise HTTPException(status_code=409, detail='A run is already in progress')
     run_id = await runner.start_run()
@@ -85,7 +140,7 @@ async def trigger_run():
 
 
 @app.get('/api/runs', response_model=list[RunRecord])
-def list_runs(limit: int = 20):
+def list_runs(limit: int = 20, _user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
         return get_runs(conn, limit)
@@ -94,7 +149,7 @@ def list_runs(limit: int = 20):
 
 
 @app.get('/api/runs/{run_id}', response_model=RunRecord)
-def get_run(run_id: int):
+def get_run(run_id: int, _user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
         rows = get_runs(conn, limit=100)
@@ -107,7 +162,7 @@ def get_run(run_id: int):
 
 
 @app.get('/api/runs/{run_id}/logs')
-def download_run_logs(run_id: int):
+def download_run_logs(run_id: int, _user: dict = Depends(get_current_user)):
     logs = runner.get_run_logs(run_id)
     if logs is None:
         raise HTTPException(status_code=404, detail='No logs found for this run (logs are kept in memory for the last 10 runs)')
@@ -194,7 +249,7 @@ def _format_log_event(ev: dict) -> str:
 
 
 @app.get('/api/runs/{run_id}/tier1-export')
-def export_tier1_leads(run_id: int):
+def export_tier1_leads(run_id: int, _user: dict = Depends(get_current_user)):
     leads = get_tier1_leads_for_run(run_id)
     if not leads:
         raise HTTPException(status_code=404, detail='No tiered leads found for this run')
@@ -284,7 +339,7 @@ def export_tier1_leads(run_id: int):
 
 
 @app.get('/api/stats', response_model=StatsResponse)
-def stats():
+def stats(_user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
         return get_stats(conn)
@@ -293,7 +348,7 @@ def stats():
 
 
 @app.get('/api/status', response_model=StatusResponse)
-def status():
+def status(_user: dict = Depends(get_current_user)):
     return StatusResponse(
         is_running=runner.is_running,
         is_paused=runner.is_paused,
@@ -303,7 +358,7 @@ def status():
 
 
 @app.post('/api/runs/pause', response_model=StatusResponse)
-def pause_run():
+def pause_run(_user: dict = Depends(get_current_user)):
     if not runner.is_running:
         raise HTTPException(status_code=409, detail='No run is in progress')
     if not runner.pause_run():
@@ -312,7 +367,7 @@ def pause_run():
 
 
 @app.post('/api/runs/resume', response_model=StatusResponse)
-def resume_run():
+def resume_run(_user: dict = Depends(get_current_user)):
     if not runner.is_running:
         raise HTTPException(status_code=409, detail='No run is in progress')
     if not runner.resume_run():
@@ -321,7 +376,7 @@ def resume_run():
 
 
 @app.get('/api/leads')
-def list_leads(limit: int = 50, offset: int = 0):
+def list_leads(limit: int = 50, offset: int = 0, _user: dict = Depends(get_current_user)):
     conn = get_connection()
     cur = conn.cursor()
     try:
@@ -338,7 +393,7 @@ def list_leads(limit: int = 50, offset: int = 0):
 
 
 @app.get('/api/leads/{lead_id}')
-def get_lead_detail(lead_id: int):
+def get_lead_detail(lead_id: int, _user: dict = Depends(get_current_user)):
     lead = get_lead(lead_id)
     if not lead:
         raise HTTPException(status_code=404, detail='Lead not found')
@@ -346,7 +401,7 @@ def get_lead_detail(lead_id: int):
 
 
 @app.get('/api/runs/{run_id}/leads')
-def get_run_leads(run_id: int):
+def get_run_leads(run_id: int, _user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
         leads = get_leads_by_run_id(conn, run_id)
@@ -371,12 +426,12 @@ def _serialize_lead(lead: dict) -> dict:
 
 
 @app.get('/api/config')
-def get_config():
+def get_config(_user: dict = Depends(get_current_user)):
     return _read_config_values()
 
 
 @app.put('/api/config')
-def update_config(payload: ConfigPayload):
+def update_config(payload: ConfigPayload, _user: dict = Depends(get_current_user)):
     if payload.industries is not None:
         _write_config_list('INDUSTRIES', payload.industries)
     if payload.cities is not None:
@@ -395,7 +450,7 @@ def update_config(payload: ConfigPayload):
 # ── CSV Upload ───────────────────────────────────────────────────────────────
 
 @app.post('/api/upload-csv')
-async def upload_csv(file: UploadFile = File(...)):
+async def upload_csv(file: UploadFile = File(...), _user: dict = Depends(get_current_user)):
     """
     Upload a CSV of leads. Claude maps columns to the DB schema automatically.
     Inserts rows synchronously, then kicks off enrichment + email gen via
@@ -450,6 +505,13 @@ async def upload_csv(file: UploadFile = File(...)):
 @app.websocket('/ws/runs/{run_id}')
 async def ws_run(websocket: WebSocket, run_id: int):
     await websocket.accept()
+
+    # Phase 8: same-origin cookie auth on the WS handshake.
+    # Per-run ownership check (subscriber must own the run) lands in Phase 9.
+    auth_user = await get_current_user_ws(websocket)
+    if not auth_user:
+        await websocket.close(code=1008)
+        return
 
     queue = runner.active_queues.get(run_id)
     if queue is None:

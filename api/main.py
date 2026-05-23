@@ -481,3 +481,33 @@ async def ws_run(websocket: WebSocket, run_id: int):
         pass
     finally:
         keepalive_task.cancel()
+
+
+# ── SPA static files (served only in prod, where ui/dist exists) ────────────
+# Must be the LAST mount: it catches anything not matched by /api/* or /ws/*
+# above. In dev (no ui/dist), Vite serves the SPA on :5173 and proxies /api;
+# the mount is skipped so it does not shadow the dev workflow.
+
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+_DIST = Path(__file__).resolve().parent.parent / 'ui' / 'dist'
+
+
+class _SPAStaticFiles(StaticFiles):
+    """StaticFiles + SPA fallback: any 404 returns index.html so React
+    Router can handle the path client-side (deep links work)."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404:
+                return FileResponse(self.directory / 'index.html')
+            raise
+
+
+if _DIST.is_dir():
+    app.mount('/', _SPAStaticFiles(directory=_DIST, html=True), name='spa')

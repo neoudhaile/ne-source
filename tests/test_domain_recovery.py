@@ -94,11 +94,13 @@ def test_orth_skill_preferred_when_configured():
 
     fake_orth = MagicMock(return_value=['https://acme.com'])
     fake_cse = MagicMock(return_value=['https://wrong.com'])
+    # No GOOGLE_CSE_API_KEY in env → CSE is not in the source list and must
+    # never be called, even though _cse_search is patched.
     with patch.dict('os.environ', {'ORTH_FIND_WEBSITE_PATH': '/search/web'}, clear=False), \
          patch.object(mod, '_openmart_search', return_value=[]), \
          patch.object(mod, '_orth_search', fake_orth), \
          patch.object(mod, '_cse_search', fake_cse), \
-         patch.object(mod, '_verify_candidate', return_value=True):
+         patch.object(mod, '_fetch_page_text', return_value='About Acme — we ship.'):
         url = mod.find_company_website('Acme')
 
     assert url == 'https://acme.com'
@@ -130,47 +132,10 @@ def test_rejected_candidates_are_returned_for_diagnostics():
     assert result.url is None
     assert result.provider is None
     assert result.confidence == 'none'
-    assert result.rejected == [{'provider': 'openmart', 'url': 'https://random-site.com', 'reason': 'verification_failed'}]
-
-
-def test_city_or_zip_plus_company_token_can_verify_candidate():
-    import pipeline.google_search as mod
-
-    with patch.object(mod, '_fetch_page_text', return_value='Acme parts warehouse in Downey CA 90241'):
-        assert mod._verify_candidate(
-            'https://www.acmeparts.com',
-            'Acme Industrial',
-            city='Downey',
-            state='CA',
-            zipcode='90241',
-        ) is True
-
-
-def test_short_acronym_candidate_needs_stronger_verification():
-    import pipeline.google_search as mod
-
-    with patch.object(mod, '_fetch_page_text', return_value='Lead A retail software platform'):
-        assert mod._verify_candidate(
-            'https://www.kwi.com',
-            'Lead A',
-            address='18655 Bishop Avenue, Carson, CA',
-            company_linkedin='https://www.linkedin.com/company/kw-international/',
-        ) is False
-
-
-def test_linkedin_alias_and_address_can_verify_acronym_candidate():
-    import pipeline.google_search as mod
-
-    page = 'KW International Inc. 18655 Bishop Avenue Carson CA logistics service'
-    with patch.object(mod, '_fetch_page_text', return_value=page):
-        assert mod._verify_candidate(
-            'https://www.kwinternational.com',
-            'Lead A',
-            address='18655 Bishop Avenue, Carson, CA',
-            city='Carson',
-            state='CA',
-            company_linkedin='https://www.linkedin.com/company/kw-international/',
-        ) is True
+    assert len(result.rejected) == 1
+    assert result.rejected[0]['provider'] == 'openmart'
+    assert result.rejected[0]['url'] == 'https://random-site.com'
+    assert result.rejected[0]['reason'] == 'no_name_match'
 
 
 def test_step_domain_recovery_sets_website_with_source():
@@ -421,3 +386,71 @@ def test_llm_tiebreak_error_leaves_tentative():
             cand, company='ACME Corp', city=None, state=None, company_linkedin=None,
         )
     assert verdict == 'tentative'
+
+
+def test_find_company_website_returns_verified_when_top_candidate_passes_verifier():
+    import pipeline.google_search as mod
+
+    def fake_collect(*a, **k):
+        return [mod.Candidate(
+            url='https://acme-corp.com', canonical_url='https://acme-corp.com',
+            provider='google_cse', search_rank=0,
+        )]
+
+    page = 'Acme Corp — 1234 Industrial Way, Carson, CA.'
+    with patch.object(mod, '_collect_candidates', side_effect=fake_collect), \
+         patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        result = mod.find_company_website_with_provider(
+            'ACME Corp',
+            address='1234 Industrial Way', city='Carson', state='CA',
+        )
+
+    assert result.confidence == 'verified'
+    assert result.url == 'https://acme-corp.com'
+    assert result.provider == 'google_cse'
+    assert result.signals.get('name_in_content') is True
+
+
+def test_find_company_website_returns_tentative_when_no_verified_and_llm_unsure():
+    import pipeline.google_search as mod
+
+    def fake_collect(*a, **k):
+        return [mod.Candidate(
+            url='https://maybe.com', canonical_url='https://maybe.com',
+            provider='google_cse', search_rank=0,
+        )]
+
+    fake = MagicMock()
+    fake.content = [MagicMock(text='unsure')]
+    with patch.object(mod, '_collect_candidates', side_effect=fake_collect), \
+         patch.object(mod, '_fetch_page_text',
+                      return_value='about acme — we serve california.'), \
+         patch('pipeline.google_search._claude_for_tiebreak',
+               return_value=lambda **k: fake):
+        result = mod.find_company_website_with_provider(
+            'ACME Corp', city='Carson', state='CA',
+        )
+
+    assert result.confidence == 'tentative'
+    assert result.url is None
+    assert result.tentative_url == 'https://maybe.com'
+
+
+def test_find_company_website_returns_none_when_all_rejected():
+    import pipeline.google_search as mod
+
+    def fake_collect(*a, **k):
+        return [mod.Candidate(
+            url='https://other-co.com', canonical_url='https://other-co.com',
+            provider='google_cse', search_rank=0,
+        )]
+
+    with patch.object(mod, '_collect_candidates', side_effect=fake_collect), \
+         patch.object(mod, '_fetch_page_text',
+                      return_value='other company. unrelated.'):
+        result = mod.find_company_website_with_provider('ACME Corp')
+
+    assert result.confidence == 'none'
+    assert result.url is None
+    assert result.tentative_url is None
+    assert any(r.get('reason') == 'no_name_match' for r in result.rejected)

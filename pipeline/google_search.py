@@ -22,7 +22,6 @@ from pipeline.config import (
     DOMAIN_RECOVERY_LLM_TIEBREAK,
     DOMAIN_RECOVERY_TIMEOUT,
     DOMAIN_RECOVERY_TOP_K,
-    DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP,
     ENABLE_OPENMART_DOMAIN_RECOVERY,
 )
 from pipeline.firecrawl_client import _direct_fetch, _zyte_fetch, has_api_key
@@ -97,14 +96,6 @@ def _root_domain(url: str) -> str:
     if domain.startswith('www.'):
         domain = domain[4:]
     return domain
-
-
-def _is_short_acronym_domain(url: str) -> bool:
-    """True when the domain's registrable label is a short acronym-like string
-    (<= 4 chars). A single weak token overlap must not verify such a domain —
-    it needs address/location corroboration or a stronger overlap."""
-    label = _root_domain(url).split('.')[0]
-    return 0 < len(label) <= 4
 
 
 def _is_rejected(url: str) -> bool:
@@ -338,62 +329,6 @@ def _address_parts(address: str | None) -> tuple[str | None, set[str]]:
     number = next((token for token in tokens if token.isdigit()), None)
     streets = {token for token in tokens if len(token) > 2 and token not in STREET_WORDS and not token.isdigit()}
     return number, streets
-
-
-def _verify_candidate(
-    url: str,
-    company: str,
-    address=None,
-    company_linkedin=None,
-    city=None,
-    state=None,
-    zipcode=None,
-) -> bool:
-    text = _fetch_page_text(url).lower()
-    if not text:
-        return False
-    text_tokens = set(re.findall(r'[a-z0-9]+', text))
-
-    number, streets = _address_parts(address)
-    if number and number in text_tokens and any(street in text_tokens for street in streets):
-        return True
-
-    tokens = _company_tokens(company)
-    tokens.update(_linkedin_company_terms(company_linkedin))
-    overlap = sum(1 for token in tokens if token in text_tokens)
-    location_hits = 0
-    if city:
-        city_tokens = [token for token in re.findall(r'[a-z0-9]+', str(city).lower()) if len(token) > 2]
-        if city_tokens and all(token in text_tokens for token in city_tokens):
-            location_hits += 1
-    if state and str(state).lower() in text:
-        location_hits += 1
-    if zipcode and str(zipcode) in text_tokens:
-        location_hits += 1
-    if overlap >= 1 and location_hits:
-        return True
-
-    required_overlap = 2 if len(tokens) > 1 else DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP
-    if overlap >= DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP:
-        if overlap >= required_overlap:
-            return True
-        if all(len(token) > 3 for token in tokens):
-            return True
-
-    company_text = str(company or '').strip()
-    if len(company_text) <= 3 and overlap < 2:
-        return False
-
-    # A single weak token overlap must not verify a short acronym-like domain.
-    # Such candidates need the stronger overlap or the address/location
-    # corroboration already handled above.
-    if overlap >= DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP and not (
-        _is_short_acronym_domain(url) and overlap < required_overlap
-    ):
-        return True
-
-    linkedin = str(company_linkedin or '').strip().lower()
-    return bool(linkedin and linkedin in text)
 
 
 def _collect_candidates(
@@ -691,6 +626,16 @@ def _llm_tiebreak(
     return 'tentative'
 
 
+def _score_signals(c: Candidate) -> int:
+    """Booster count — used to pick the best among multiple verified/tentative
+    candidates after the verifier has scored them all."""
+    keys = (
+        'address_match', 'phone_match', 'domain_carries_name',
+        'city_match', 'state_match', 'zipcode_match', 'linkedin_match',
+    )
+    return sum(1 for k in keys if c.signals.get(k))
+
+
 def find_company_website_with_provider(
     company: str,
     address: str | None = None,
@@ -698,72 +643,70 @@ def find_company_website_with_provider(
     state: str | None = None,
     company_linkedin: str | None = None,
     zipcode: str | None = None,
-) -> tuple[str | None, str | None, list[dict]]:
-    """Return a DomainRecoveryResult — verified URL, provider, confidence, signals, rejected candidates."""
+    company_phone: str | None = None,
+) -> DomainRecoveryResult:
+    """Find the lead's website.
+
+    Pipeline: collect → pre-rank → verify → (LLM tiebreak on tentatives).
+    See ``docs/superpowers/specs/2026-05-22-domain-recovery-design.md`` for
+    the full design.
+    """
     if not company:
         return DomainRecoveryResult()
 
-    sources = [('openmart', _openmart_search)]
-    if os.getenv('ORTH_FIND_WEBSITE_PATH', '').strip():
-        sources.append(('orth_skill', _orth_search))
-    sources.append(('google_cse', _cse_search))
+    candidates = _collect_candidates(
+        company, address=address, city=city, state=state,
+        company_linkedin=company_linkedin, zipcode=zipcode,
+    )
+    if not candidates:
+        return DomainRecoveryResult()
 
-    rejected = []
-    seen = set()
-    for provider, search_fn in sources:
-        candidate_urls = []
-        for query in _query_variants(
-            company,
-            address=address,
-            city=city,
-            state=state,
-            company_linkedin=company_linkedin,
-            zipcode=zipcode,
-        ):
-            candidate_urls.extend(search_fn(query))
-        for candidate in _filter_business_candidates(candidate_urls):
-            canonical = _canonical(candidate)
-            if canonical in seen:
-                continue
-            seen.add(canonical)
-            if _verify_candidate(
-                candidate,
-                company,
-                address=address,
-                company_linkedin=company_linkedin,
-                city=city,
-                state=state,
-                zipcode=zipcode,
-            ):
-                return DomainRecoveryResult(
-                    url=canonical,
-                    provider=provider,
-                    confidence='verified',
-                    rejected=rejected[:20],
-                )
-            rejected.append({'provider': provider, 'url': canonical, 'reason': 'verification_failed'})
+    distinctive = _distinctive_tokens_for(company)
+    pre_ranked = _pre_rank_candidates(candidates, distinctive)
 
-    for candidate in _guess_domain_candidates(company, company_linkedin=company_linkedin):
-        canonical = _canonical(candidate)
-        if canonical in seen:
-            continue
-        seen.add(canonical)
-        if _verify_candidate(
-            candidate,
-            company,
-            address=address,
+    verified, tentative, rejected = _verify_candidates(
+        pre_ranked,
+        company=company,
+        address=address, city=city, state=state, zipcode=zipcode,
+        company_phone=company_phone, company_linkedin=company_linkedin,
+    )
+
+    if verified:
+        best = max(verified, key=_score_signals)
+        return DomainRecoveryResult(
+            url=best.canonical_url,
+            provider=best.provider,
+            confidence='verified',
+            signals=best.signals,
+            rejected=rejected[:20],
+        )
+
+    if tentative:
+        top = max(tentative, key=_score_signals)
+        verdict = _llm_tiebreak(
+            top, company=company, city=city, state=state,
             company_linkedin=company_linkedin,
-            city=city,
-            state=state,
-            zipcode=zipcode,
-        ):
+        )
+        top.signals['llm_verdict'] = verdict
+        if verdict == 'verified':
             return DomainRecoveryResult(
-                url=canonical,
-                provider='domain_guess',
-                confidence='verified',
+                url=top.canonical_url, provider=top.provider,
+                confidence='verified', signals=top.signals,
                 rejected=rejected[:20],
             )
-        rejected.append({'provider': 'domain_guess', 'url': canonical, 'reason': 'verification_failed'})
+        if verdict == 'rejected':
+            rejected.append({
+                'provider': top.provider, 'url': top.canonical_url,
+                'reason': 'llm_tiebreak_no', 'signals': top.signals,
+            })
+            return DomainRecoveryResult(rejected=rejected[:20])
+        return DomainRecoveryResult(
+            tentative_url=top.canonical_url,
+            provider=top.provider,
+            confidence='tentative',
+            signals=top.signals,
+            rejected=rejected[:20],
+        )
 
     return DomainRecoveryResult(rejected=rejected[:20])
 
@@ -775,6 +718,7 @@ def find_company_website(
     state: str | None = None,
     company_linkedin: str | None = None,
     zipcode: str | None = None,
+    company_phone: str | None = None,
 ) -> str | None:
     return find_company_website_with_provider(
         company,
@@ -783,4 +727,5 @@ def find_company_website(
         state=state,
         company_linkedin=company_linkedin,
         zipcode=zipcode,
+        company_phone=company_phone,
     ).url

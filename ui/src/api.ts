@@ -84,7 +84,11 @@ export async function uploadCsv(file: File): Promise<CsvUploadResponse> {
 }
 
 export function openRunSocket(runId: number, onEvent: (e: PipelineEvent) => void): WebSocket {
-  const ws = new WebSocket(`ws://127.0.0.1:8000/ws/runs/${runId}`)
+  // Same-origin URL: works in dev (Vite proxies /ws to 127.0.0.1:8000)
+  // and in prod (nginx proxies /ws to 127.0.0.1:8000 under source.neoud.net).
+  const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  const host = window.location.host || '127.0.0.1:8000'
+  const ws = new WebSocket(`${scheme}://${host}/ws/runs/${runId}`)
   ws.onmessage = (msg) => {
     const event = JSON.parse(msg.data) as PipelineEvent
     if (event.type !== 'ping') onEvent(event)

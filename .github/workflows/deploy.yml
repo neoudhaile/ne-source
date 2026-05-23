@@ -1,0 +1,87 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Build UI
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H -p ${{ secrets.VPS_PORT || '22' }} \
+                      ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      # NOTE: Phase 8 swaps this guard to /api/health (auth-exempt) once
+      # /api/status becomes auth-required. See DEPLOYMENT_PLAN.md §8.5/§8.13.
+      - name: Refuse if a pipeline run is active
+        run: |
+          set -euo pipefail
+          status=$(ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || '22' }} \
+                       ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
+                       'curl -fsS http://127.0.0.1:8000/api/status || echo {}')
+          echo "Server status: $status"
+          if echo "$status" | grep -Eq '"is_running":[[:space:]]*true'; then
+            echo "::error::A pipeline run is in progress; aborting deploy."
+            exit 1
+          fi
+
+      - name: Rsync repo (excluding VPS-local state)
+        run: |
+          rsync -avz --delete \
+            --exclude='.env' \
+            --exclude='pipeline/config.py' \
+            --exclude='venv/' \
+            --exclude='node_modules/' \
+            --exclude='__pycache__/' \
+            --exclude='*.pyc' \
+            --exclude='.git/' \
+            --exclude='logs/' \
+            --exclude='ui/dist/' \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || '22' }}" \
+            ./ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/home/nesource/app/
+
+      - name: Rsync built UI
+        run: |
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || '22' }}" \
+            ui/dist/ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/home/nesource/app/ui/dist/
+
+      - name: Install Python deps, apply migrations, restart
+        run: |
+          ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || '22' }} \
+              ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} bash <<'EOF'
+          set -euo pipefail
+          cd /home/nesource/app
+          venv/bin/pip install --upgrade -r requirements.txt
+          if [ -x scripts/migrate.sh ]; then
+              scripts/migrate.sh
+          fi
+          sudo systemctl restart nesource-api
+          sleep 3
+          curl -fsS http://127.0.0.1:8000/api/status >/dev/null
+          EOF

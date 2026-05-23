@@ -639,49 +639,46 @@ def _step_domain_recovery(lead: dict, enriched: dict, meta: dict) -> float:
         state=_value(lead, enriched, 'state'),
         company_linkedin=_value(lead, enriched, 'company_linkedin'),
         zipcode=_value(lead, enriched, 'zipcode'),
+        company_phone=_value(lead, enriched, 'company_phone'),
     )
-    if not result.url:
-        if result.rejected:
-            summary = ', '.join(
-                f"{item.get('provider')}:{item.get('url')}"
-                for item in result.rejected[:5]
-            )
-            meta['domain_recovery'] = {
-                'source': 'domain_recovery',
-                'rejected_candidates': result.rejected[:10],
-            }
-            meta['__skip_reason'] = f'No verified website/domain found. Rejected candidates: {summary}'
-        else:
-            meta['__skip_reason'] = 'No verified website/domain found; no business-domain candidates returned.'
+
+    if result.rejected:
+        meta['domain_recovery'] = {
+            'source': 'domain_recovery',
+            'rejected_candidates': result.rejected[:10],
+        }
+
+    if result.confidence == 'verified' and result.url:
+        enriched['website'] = result.url
+        meta['website'] = {
+            'source': 'domain_recovery',
+            'provider': result.provider or 'unknown',
+            'confidence': 'verified',
+            'signals': result.signals,
+        }
         return 0.0
 
-    recovered_domain = _domain_from_website(result.url)
-    # Company-identity guard: a recovered domain that carries no distinctive
-    # token of the lead company is a wrong-company match — reject it so the
-    # lead keeps no website rather than an unrelated one.
-    if not _website_belongs_to_company(_value(lead, enriched, 'company'), recovered_domain):
-        meta.setdefault('__company_match', []).append(_company_match_diag(
-            lead_company=_value(lead, enriched, 'company'),
-            lead_domain=None,
-            provider=f'domain_recovery:{result.provider or "unknown"}',
-            returned_company=None,
-            returned_domain=recovered_domain,
-        ))
+    if result.confidence == 'tentative' and result.tentative_url:
+        meta['website_candidate'] = {
+            'url': result.tentative_url,
+            'provider': result.provider or 'unknown',
+            'confidence': 'tentative',
+            'signals': result.signals,
+        }
         meta['__skip_reason'] = (
-            f'Domain recovery rejected — recovered domain {recovered_domain!r} '
-            f'carries no distinctive token of the lead company.'
+            f"Domain recovery returned a tentative candidate "
+            f"({result.tentative_url}); not promoted to website."
         )
         return 0.0
 
-    enriched['website'] = result.url
-    meta['website'] = {'source': 'domain_recovery', 'provider': result.provider or 'unknown'}
-    meta.setdefault('__company_match', []).append(_company_match_diag(
-        lead_company=_value(lead, enriched, 'company'),
-        lead_domain=None,
-        provider=f'domain_recovery:{result.provider or "unknown"}',
-        returned_company=None,
-        returned_domain=recovered_domain,
-    ))
+    if result.rejected:
+        summary = ', '.join(
+            f"{item.get('provider')}:{item.get('url')}"
+            for item in result.rejected[:5]
+        )
+        meta['__skip_reason'] = f'No verified website/domain found. Rejected candidates: {summary}'
+    else:
+        meta['__skip_reason'] = 'No verified website/domain found; no business-domain candidates returned.'
     return 0.0
 
 

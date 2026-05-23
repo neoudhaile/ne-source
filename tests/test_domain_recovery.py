@@ -148,6 +148,7 @@ def test_step_domain_recovery_sets_website_with_source():
         url='https://acme.com',
         provider='openmart',
         confidence='verified',
+        signals={'name_in_content': True, 'address_match': True},
     )
     with patch('pipeline.google_search.find_company_website_with_provider', return_value=fake_result):
         cost = mod._step_domain_recovery(
@@ -158,7 +159,39 @@ def test_step_domain_recovery_sets_website_with_source():
 
     assert cost == 0.0
     assert enriched['website'] == 'https://acme.com'
-    assert meta['website'] == {'source': 'domain_recovery', 'provider': 'openmart'}
+    assert meta['website']['source'] == 'domain_recovery'
+    assert meta['website']['provider'] == 'openmart'
+    assert meta['website']['confidence'] == 'verified'
+
+
+def test_step_domain_recovery_records_tentative_candidate_when_unverified():
+    """A tentative DomainRecoveryResult is recorded under meta['website_candidate']
+    rather than promoted to enriched['website'] — reps must verify it manually."""
+    import pipeline.enrichment as mod
+    import pipeline.google_search as gs
+
+    enriched = {}
+    meta = {}
+    fake = gs.DomainRecoveryResult(
+        confidence='tentative',
+        tentative_url='https://maybe-them.com',
+        provider='google_cse',
+        signals={'name_in_content': True, 'llm_verdict': 'unsure'},
+    )
+    with patch('pipeline.google_search.find_company_website_with_provider', return_value=fake):
+        cost = mod._step_domain_recovery(
+            {'company': 'Acme', 'address': '1 Main', 'city': 'LA', 'state': 'CA'},
+            enriched, meta,
+        )
+
+    assert cost == 0.0
+    assert 'website' not in enriched
+    assert meta['website_candidate']['url'] == 'https://maybe-them.com'
+    assert meta['website_candidate']['provider'] == 'google_cse'
+    assert meta['website_candidate']['confidence'] == 'tentative'
+    assert meta['website_candidate']['signals'] == {
+        'name_in_content': True, 'llm_verdict': 'unsure',
+    }
 
 
 def test_find_company_website_returns_domain_recovery_result_dataclass():

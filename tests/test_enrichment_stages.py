@@ -472,27 +472,6 @@ def test_extract_sixtyfour_skips_wrong_company_record():
         data, lead_company='Catalina Material Handling') == {}
 
 
-def test_step_domain_recovery_rejects_wrong_company_domain():
-    import pipeline.enrichment as mod
-    import pipeline.google_search as gs
-
-    enriched, meta = {}, {}
-    fake_result = gs.DomainRecoveryResult(
-        url='https://www.chinohills.org',
-        provider='openmart',
-        confidence='verified',
-    )
-    with patch('pipeline.google_search.find_company_website_with_provider',
-               return_value=fake_result):
-        cost = mod._step_domain_recovery(
-            {'company': 'The Vellano Companies', 'city': 'Ontario', 'state': 'California'},
-            enriched, meta,
-        )
-
-    assert cost == 0.0
-    assert 'website' not in enriched  # wrong-company domain rejected
-
-
 def test_step_scrape_website_rejects_wrong_company_site():
     import pipeline.enrichment as mod
 

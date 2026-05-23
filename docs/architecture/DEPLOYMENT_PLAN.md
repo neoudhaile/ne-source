@@ -507,7 +507,9 @@ All secret values from Phase 0.
 
    # Ensure the socket is reachable from the (root-owned) Caddy container.
    # uvicorn does not have a --uds-permissions flag; we chmod it after start.
-   ExecStartPost=/bin/sh -c 'for i in 1 2 3 4 5; do [ -S /run/nesource-api/api.sock ] && chmod 666 /run/nesource-api/api.sock && exit 0; sleep 0.5; done; exit 1'
+   # Type=simple makes ExecStartPost run in parallel with ExecStart, so we
+   # poll for up to ~30s (cold venv import of FastAPI + deps takes ~3s).
+   ExecStartPost=/bin/sh -c 'for i in $(seq 1 60); do [ -S /run/nesource-api/api.sock ] && chmod 666 /run/nesource-api/api.sock && exit 0; sleep 0.5; done; exit 1'
 
    Restart=always
    RestartSec=5
@@ -519,7 +521,7 @@ All secret values from Phase 0.
    PrivateTmp=true
    ProtectSystem=strict
    ProtectHome=read-only
-   ReadWritePaths=/home/nesource/app
+   ReadWritePaths=/home/nesource/app /run/nesource-api
    ProtectKernelTunables=true
    ProtectKernelModules=true
    ProtectControlGroups=true

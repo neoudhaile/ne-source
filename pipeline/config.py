@@ -51,6 +51,7 @@ ENABLE_OPENMART_COMPANY_ENRICH = True
 DOMAIN_RECOVERY_TIMEOUT = 15
 DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP = 1
 DOMAIN_RECOVERY_TOP_K = 4  # max candidates the verifier will fetch per lead
+DOMAIN_RECOVERY_LLM_TIEBREAK = True  # Claude tiebreak on ambiguous tentatives
 
 TARGET_CITIES = {
     'los angeles', 'long beach', 'pasadena', 'burbank', 'glendale',

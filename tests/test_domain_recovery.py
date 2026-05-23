@@ -331,3 +331,93 @@ def test_verify_candidates_rejected_no_name_match():
     assert len(rejected) == 1
     assert rejected[0]['url'] == 'https://winsupply.com'
     assert rejected[0]['reason'] == 'no_name_match'
+
+
+def test_llm_tiebreak_yes_promotes_to_verified():
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://acmecorp.com', canonical_url='https://acmecorp.com',
+        provider='google_cse', search_rank=0,
+        signals={'name_in_content': True, 'address_match': False, 'phone_match': False},
+    )
+    fake = MagicMock()
+    fake.content = [MagicMock(text='yes')]
+    with patch.object(mod, '_fetch_page_text', return_value='about acme corp...'), \
+         patch('pipeline.google_search._claude_for_tiebreak', return_value=lambda **k: fake):
+        verdict = mod._llm_tiebreak(
+            cand, company='ACME Corp', city='Carson', state='CA', company_linkedin=None,
+        )
+    assert verdict == 'verified'
+
+
+def test_llm_tiebreak_no_demotes_to_rejected():
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://other.com', canonical_url='https://other.com',
+        provider='google_cse', search_rank=0,
+        signals={'name_in_content': True},
+    )
+    fake = MagicMock()
+    fake.content = [MagicMock(text='no')]
+    with patch.object(mod, '_fetch_page_text', return_value='unrelated content'), \
+         patch('pipeline.google_search._claude_for_tiebreak', return_value=lambda **k: fake):
+        verdict = mod._llm_tiebreak(
+            cand, company='ACME Corp', city=None, state=None, company_linkedin=None,
+        )
+    assert verdict == 'rejected'
+
+
+def test_llm_tiebreak_unsure_leaves_tentative():
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://maybe.com', canonical_url='https://maybe.com',
+        provider='google_cse', search_rank=0,
+        signals={'name_in_content': True},
+    )
+    fake = MagicMock()
+    fake.content = [MagicMock(text='UNSURE')]
+    with patch.object(mod, '_fetch_page_text', return_value='ambiguous page'), \
+         patch('pipeline.google_search._claude_for_tiebreak', return_value=lambda **k: fake):
+        verdict = mod._llm_tiebreak(
+            cand, company='ACME Corp', city=None, state=None, company_linkedin=None,
+        )
+    assert verdict == 'tentative'
+
+
+def test_llm_tiebreak_cannot_bypass_name_gate():
+    """A candidate that failed the name gate (signals['name_in_content']=False)
+    is treated as rejected without an LLM call."""
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://wrong.com', canonical_url='https://wrong.com',
+        provider='google_cse', search_rank=0,
+        signals={'name_in_content': False},
+    )
+    verdict = mod._llm_tiebreak(
+        cand, company='ACME Corp', city=None, state=None, company_linkedin=None,
+    )
+    assert verdict == 'rejected'
+
+
+def test_llm_tiebreak_error_leaves_tentative():
+    """Any exception during the LLM call falls back to 'tentative' — the
+    candidate keeps its status, never silently promoted on error."""
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://maybe.com', canonical_url='https://maybe.com',
+        provider='google_cse', search_rank=0,
+        signals={'name_in_content': True},
+    )
+    def boom(**kwargs):
+        raise RuntimeError('boom')
+    with patch.object(mod, '_fetch_page_text', return_value='content'), \
+         patch('pipeline.google_search._claude_for_tiebreak', return_value=boom):
+        verdict = mod._llm_tiebreak(
+            cand, company='ACME Corp', city=None, state=None, company_linkedin=None,
+        )
+    assert verdict == 'tentative'

@@ -19,6 +19,7 @@ from typing import Literal
 from dotenv import load_dotenv
 
 from pipeline.config import (
+    DOMAIN_RECOVERY_LLM_TIEBREAK,
     DOMAIN_RECOVERY_TIMEOUT,
     DOMAIN_RECOVERY_TOP_K,
     DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP,
@@ -622,6 +623,72 @@ def _verify_candidates(
             tentative.append(cand)
 
     return verified, tentative, rejected
+
+
+_claude_client = None
+
+
+def _claude_for_tiebreak():
+    """Lazy-init Anthropic client. Tests patch this to inject a stub."""
+    global _claude_client
+    if _claude_client is None:
+        import anthropic
+        _claude_client = anthropic.Anthropic(api_key=os.getenv('ANTHROPIC_API_KEY'))
+    return _claude_client.messages.create
+
+
+def _llm_tiebreak(
+    candidate: Candidate,
+    *,
+    company: str,
+    city: str | None,
+    state: str | None,
+    company_linkedin: str | None,
+) -> Literal['verified', 'rejected', 'tentative']:
+    """Adjudicate one tentative candidate via Claude Haiku.
+
+    Returns ``'verified'``, ``'rejected'``, or ``'tentative'``. Falls back to
+    ``'tentative'`` on any error — the candidate keeps its status rather than
+    being silently promoted. Cannot bypass the name gate: a candidate whose
+    ``signals['name_in_content']`` is False is treated as rejected without an
+    API call.
+    """
+    if not candidate.signals.get('name_in_content'):
+        return 'rejected'
+    if not DOMAIN_RECOVERY_LLM_TIEBREAK:
+        return 'tentative'
+
+    try:
+        page = _fetch_page_text(candidate.url) or ''
+        excerpt = page[:3000]
+        linkedin_terms = _linkedin_company_terms(company_linkedin)
+        prompt = (
+            "You are judging whether a website belongs to a specific company.\n\n"
+            f"Lead company: {company}\n"
+            f"Lead city / state: {city or '-'} / {state or '-'}\n"
+            f"Lead LinkedIn slug terms: {' '.join(linkedin_terms) or '-'}\n\n"
+            f"Candidate website: {candidate.url}\n"
+            f"Page excerpt:\n{excerpt}\n\n"
+            "Answer only from the page. If the page is clearly about the "
+            "lead's company, answer `yes`. If it's clearly a different "
+            "company, answer `no`. If you cannot tell, answer `unsure`. "
+            "Return ONLY one of those three words."
+        )
+        response = _claude_for_tiebreak()(
+            model='claude-haiku-4-5-20251001',
+            max_tokens=8,
+            messages=[{'role': 'user', 'content': prompt}],
+        )
+        text = (response.content[0].text or '').strip().lower()
+    except Exception as exc:
+        logger.warning('LLM tiebreak failed for %s: %s', candidate.url, exc)
+        return 'tentative'
+
+    if text.startswith('yes'):
+        return 'verified'
+    if text.startswith('no'):
+        return 'rejected'
+    return 'tentative'
 
 
 def find_company_website_with_provider(

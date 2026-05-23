@@ -20,6 +20,7 @@ from dotenv import load_dotenv
 
 from pipeline.config import (
     DOMAIN_RECOVERY_TIMEOUT,
+    DOMAIN_RECOVERY_TOP_K,
     DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP,
     ENABLE_OPENMART_DOMAIN_RECOVERY,
 )
@@ -80,12 +81,14 @@ class Candidate:
 
     ``search_rank`` is the position within its source's result list; lower is
     better. Source priority (CSE → Orth → Openmart → guesser) is applied
-    separately during pre-ranking.
+    separately during pre-ranking. ``signals`` is populated by
+    ``_verify_candidates`` once the candidate's page has been fetched.
     """
     url: str
     canonical_url: str
     provider: str
     search_rank: int
+    signals: dict = field(default_factory=dict)
 
 
 def _root_domain(url: str) -> str:
@@ -484,6 +487,141 @@ def _pre_rank_candidates(candidates: list[Candidate], distinctive: set[str]) -> 
         )
 
     return sorted(candidates, key=key)
+
+
+def _distinctive_tokens_for(company: str | None) -> set[str]:
+    """Lazy import — reuses ``_distinctive_tokens`` from
+    ``pipeline/enrichment.py`` so the name-match definition is identical
+    across the system."""
+    from pipeline.enrichment import _distinctive_tokens
+    return _distinctive_tokens(company)
+
+
+def _company_tokens_for(company: str | None) -> set[str]:
+    from pipeline.enrichment import _company_tokens as _e_company_tokens
+    return _e_company_tokens(company)
+
+
+def _signals_for(
+    page_text: str,
+    *,
+    company: str,
+    candidate_url: str,
+    address: str | None,
+    city: str | None,
+    state: str | None,
+    zipcode: str | None,
+    company_phone: str | None,
+    company_linkedin: str | None,
+) -> dict:
+    """Compute per-candidate verification signals from one fetched page.
+
+    Returns a flat dict the classifier in ``_verify_candidates`` reads. Only
+    the booleans drive branching; the other fields are kept for diagnostics
+    and downstream ranking.
+    """
+    distinctive = _distinctive_tokens_for(company)
+    text = (page_text or '').lower()
+    text_tokens = set(re.findall(r'[a-z0-9]+', text))
+
+    name_tokens_present = distinctive & text_tokens
+    name_in_content = bool(name_tokens_present)
+    name_score = len(name_tokens_present)
+
+    number, streets = _address_parts(address)
+    address_match = bool(
+        number and number in text_tokens
+        and any(s in text_tokens for s in streets)
+    )
+
+    city_match = bool(city) and str(city).lower() in text
+    state_match = bool(state) and str(state).lower() in text
+    zipcode_match = bool(zipcode) and str(zipcode) in text_tokens
+
+    phone_digits = re.sub(r'\D', '', str(company_phone or ''))
+    phone_match = bool(phone_digits) and phone_digits in re.sub(r'\D', '', text)
+
+    linkedin_terms = _linkedin_company_terms(company_linkedin)
+    linkedin_match = bool(linkedin_terms) and all(t in text for t in linkedin_terms)
+
+    domain_carries_name = _domain_carries_token(_canonical(candidate_url), distinctive)
+
+    return {
+        'name_in_content': name_in_content,
+        'name_score': name_score,
+        'domain_carries_name': domain_carries_name,
+        'address_match': address_match,
+        'city_match': city_match,
+        'state_match': state_match,
+        'zipcode_match': zipcode_match,
+        'phone_match': phone_match,
+        'linkedin_match': linkedin_match,
+    }
+
+
+def _verify_candidates(
+    candidates: list[Candidate],
+    *,
+    company: str,
+    address: str | None = None,
+    city: str | None = None,
+    state: str | None = None,
+    zipcode: str | None = None,
+    company_phone: str | None = None,
+    company_linkedin: str | None = None,
+) -> tuple[list[Candidate], list[Candidate], list[dict]]:
+    """Fetch up to ``DOMAIN_RECOVERY_TOP_K`` candidates and classify each.
+
+    Returns ``(verified, tentative, rejected)``. ``verified`` and ``tentative``
+    each carry per-candidate ``.signals``. ``rejected`` is a list of dicts
+    matching the existing diagnostic shape on ``DomainRecoveryResult``.
+
+    Classification:
+      - No distinctive company token in page → rejected (``no_name_match``).
+      - Name present + any of {address_match, phone_match, domain_carries_name}
+        → verified.
+      - Name present, no strong confirmer → tentative.
+    """
+    verified: list[Candidate] = []
+    tentative: list[Candidate] = []
+    rejected: list[dict] = []
+    strong_confirmers = ('address_match', 'phone_match', 'domain_carries_name')
+
+    for cand in candidates[:DOMAIN_RECOVERY_TOP_K]:
+        page = _fetch_page_text(cand.url)
+        if not page:
+            rejected.append({
+                'provider': cand.provider,
+                'url': cand.canonical_url,
+                'reason': 'fetch_failed',
+            })
+            continue
+        signals = _signals_for(
+            page,
+            company=company,
+            candidate_url=cand.canonical_url,
+            address=address,
+            city=city,
+            state=state,
+            zipcode=zipcode,
+            company_phone=company_phone,
+            company_linkedin=company_linkedin,
+        )
+        cand.signals = signals
+        if not signals['name_in_content']:
+            rejected.append({
+                'provider': cand.provider,
+                'url': cand.canonical_url,
+                'reason': 'no_name_match',
+                'signals': signals,
+            })
+            continue
+        if any(signals[s] for s in strong_confirmers):
+            verified.append(cand)
+        else:
+            tentative.append(cand)
+
+    return verified, tentative, rejected
 
 
 def find_company_website_with_provider(

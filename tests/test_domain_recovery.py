@@ -257,3 +257,77 @@ def test_pre_rank_candidates_orders_by_token_then_source_then_rank():
         'https://acme-corp.com',
     ]
     assert ranked[2].canonical_url == 'https://otherdomain.com'
+
+
+def test_verify_candidates_verified_via_address_match():
+    """Address number + street word in page text is a strong confirmer; with
+    the company name also in the content, the candidate is verified."""
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://acme.com', canonical_url='https://acme.com',
+        provider='google_cse', search_rank=0,
+    )
+    page = ('Welcome to ACME Manufacturing. 1234 Industrial Way, Carson, CA 90745. '
+            'Phone 310-555-1234.')
+    with patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        verified, tentative, rejected = mod._verify_candidates(
+            [cand],
+            company='ACME Manufacturing',
+            address='1234 Industrial Way',
+            city='Carson', state='CA', zipcode='90745',
+            company_phone='+13105551234',
+            company_linkedin=None,
+        )
+
+    assert len(verified) == 1 and verified[0].url == 'https://acme.com'
+    assert tentative == [] and rejected == []
+    assert verified[0].signals['name_in_content'] is True
+    assert verified[0].signals['address_match'] is True
+
+
+def test_verify_candidates_tentative_name_only_no_strong_confirmer():
+    """Company name on page but no strong confirmer (no address/phone match,
+    domain does not carry the name) → tentative."""
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://yourcorp.io', canonical_url='https://yourcorp.io',
+        provider='google_cse', search_rank=0,
+    )
+    page = 'About ACME — we manufacture. Serving California and the Pacific Northwest.'
+    with patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        verified, tentative, rejected = mod._verify_candidates(
+            [cand],
+            company='ACME Manufacturing',
+            address='1234 Industrial Way',
+            city='Carson', state='CA', zipcode='90745',
+            company_phone=None,
+            company_linkedin=None,
+        )
+
+    assert verified == [] and rejected == []
+    assert len(tentative) == 1 and tentative[0].signals['name_in_content'] is True
+
+
+def test_verify_candidates_rejected_no_name_match():
+    """Page has no distinctive company token → rejected with 'no_name_match'."""
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://winsupply.com', canonical_url='https://winsupply.com',
+        provider='google_cse', search_rank=0,
+    )
+    page = 'Winsupply is a wholesaling collection of companies. 680 independent owners.'
+    with patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        verified, tentative, rejected = mod._verify_candidates(
+            [cand],
+            company='Orange County Winwater Works',
+            address='1617 E Ball Rd', city='Anaheim', state='California',
+            zipcode='92805', company_phone=None, company_linkedin=None,
+        )
+
+    assert verified == [] and tentative == []
+    assert len(rejected) == 1
+    assert rejected[0]['url'] == 'https://winsupply.com'
+    assert rejected[0]['reason'] == 'no_name_match'

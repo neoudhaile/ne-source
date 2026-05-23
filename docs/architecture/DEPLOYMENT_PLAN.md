@@ -499,6 +499,14 @@ All secret values from Phase 0.
    # (set via --uds-permissions below) so Caddy can read+write it.
    RuntimeDirectory=nesource-api
    RuntimeDirectoryMode=0755
+   # Keep /run/nesource-api across stop/restart. Without this, systemd
+   # removes the directory on stop, which invalidates the bind mount
+   # inside the maybe-caddy-1 container — yielding 502 from Caddy on every
+   # restart until the container is recreated.
+   RuntimeDirectoryPreserve=yes
+
+   # Stale socket from a previous run prevents uvicorn from rebinding.
+   ExecStartPre=/bin/sh -c 'rm -f /run/nesource-api/api.sock'
 
    ExecStart=/home/nesource/app/venv/bin/uvicorn api.main:app \
              --uds /run/nesource-api/api.sock \

@@ -9,9 +9,9 @@
 
 ## TL;DR
 
-Deploy the existing FastAPI + React + PostgreSQL pipeline to **one DigitalOcean droplet**, reachable at **`https://source.neoud.net`**, behind a real **per-user login**, with **per-user data tenancy**, **concurrent runs** (3 simultaneous, configurable), and **GitHub Actions push-to-deploy**. Twelve phases (0–11). Each phase is one executable chunk with a verifiable deliverable.
+Deploy the existing FastAPI + React + PostgreSQL pipeline to **one DigitalOcean droplet (shared)**, reachable at **`https://source.neoud.net`**, behind a real **per-user login**, with **per-user data tenancy**, **concurrent runs** (3 simultaneous, configurable), and **GitHub Actions push-to-deploy**. Twelve phases (0–11). Each phase is one executable chunk with a verifiable deliverable.
 
-The droplet is the one already running your `bh-postgres` Docker container. nginx serves the built React bundle and reverse-proxies `/api` and `/ws` to a systemd-supervised uvicorn process on `127.0.0.1:8000`. Everything is same-origin (no CORS, cookie auth works automatically over WebSocket).
+The droplet is the one already running your `bh-postgres` Docker container — **also home to a Maybe Finance install** whose **Caddy v2** container (`maybe-caddy-1`) owns ports 80/443. We integrate with that existing Caddy rather than installing nginx beside it. **FastAPI serves both the built React bundle (via `SPAStaticFiles`) and the API**, listening on a **Unix domain socket** that Caddy proxies to. No port exposure to the public internet; Caddy auto-manages the Let's Encrypt cert. Everything is same-origin (no CORS, cookie auth works automatically over WebSocket).
 
 ---
 
@@ -20,7 +20,7 @@ The droplet is the one already running your `bh-postgres` Docker container. ngin
 Move Ne'Source from "runs on your laptop" to "runs on the cloud, reachable from anywhere":
 
 - Public URL: `https://source.neoud.net` (TLS via Let's Encrypt).
-- **Login wall** — app-level per-user accounts (HTTP-only session cookie). The app is never reachable without authentication, including during deployment bring-up (a temporary nginx Basic Auth gate covers the gap).
+- **Login wall** — app-level per-user accounts (HTTP-only session cookie). The app is never reachable without authentication, including during deployment bring-up (a temporary Caddy `basic_auth` gate covers the gap).
 - **Multi-tenant**: each user sees only their own leads, runs, and configuration. Designed to extend to external clients later.
 - **Per-user Notion export**: each user can configure their own Notion API key + database ID. Per-user secrets are **encrypted at rest** in the database.
 - **Concurrent runs**: up to N pipelines (default 3) in parallel within the single uvicorn process.
@@ -34,11 +34,12 @@ The pipeline (Claude calls, paid provider calls, scrapes, Notion export) all run
 
 | Decision | Choice | Why |
 |---|---|---|
-| Architecture | Single VPS, one subdomain | All same-origin → no CORS, no cross-site cookies, near-zero frontend code change. Vercel would *add* a platform without removing the VPS. |
-| Process supervision | systemd unit for uvicorn (single worker) | The pipeline runner keeps run state in process memory; multi-worker would break it. systemd gives auto-restart, boot-start, journald logs with no new tooling. |
-| Web server | nginx (system package) | Serves static React bundle + reverse-proxies `/api` and `/ws`. TLS termination via certbot. |
+| Architecture | Single (shared) VPS, one subdomain | All same-origin → no CORS, no cross-site cookies, near-zero frontend code change. Vercel would *add* a platform without removing the VPS. |
+| Process supervision | systemd unit for uvicorn (single worker, listens on a Unix socket) | The pipeline runner keeps run state in process memory; multi-worker would break it. systemd gives auto-restart, boot-start, journald logs with no new tooling. |
+| Web server / TLS | **Existing Caddy** (`maybe-caddy-1` container) — add a `source.neoud.net` block | The droplet already runs Caddy for `money.neoud.net`. Standing up nginx beside it would fight for ports 80/443. Caddy auto-handles ACME (no certbot), forwards WebSocket upgrades natively, and reloads gracefully. |
+| Static frontend serving | **FastAPI `SPAStaticFiles` mount** at `/`, after all `/api` and `/ws` routes | One process serves everything → no second compose volume to mount the bundle into Caddy. Slightly less efficient than a dedicated static server, irrelevant for internal-scale. |
+| App ↔ Caddy transport | **Unix domain socket** at `/run/nesource-api/api.sock`, mounted into the Caddy container | Avoids exposing uvicorn on any TCP port (the host has no firewall — `ufw` is inactive). Caddy `reverse_proxy unix//run/...` just works. |
 | Database | Reuse existing `bh-postgres` Docker container on the droplet | Already provisioned with data. App moves *onto* the droplet → DB connection becomes local. |
-| TLS | nginx + Let's Encrypt (`certbot --nginx`) | Free, auto-renewed by `certbot.timer`. |
 | Auth | App-level per-user accounts, HTTP-only signed session cookies, bcrypt-hashed passwords | Same-origin makes cookies strictly better than localStorage JWTs: no XSS token theft, auto-sent on the WebSocket handshake. |
 | Tenancy | **Per-user** (not per-team) | Each user has private leads, runs, configs. Simpler schema; sharing/teams can come later. |
 | Concurrent runs | Yes — default 3, env-configurable (`NESOURCE_MAX_CONCURRENT_RUNS`) | Required for multi-tenant — Alice's run shouldn't block Bob's. |
@@ -53,17 +54,24 @@ The pipeline (Claude calls, paid provider calls, scrapes, Notion export) all run
 ## Architecture
 
 ```
-Browser ──HTTPS / WSS──> source.neoud.net  (DigitalOcean droplet, single IP)
+Browser ──HTTPS / WSS──> source.neoud.net  (DigitalOcean droplet — shared with money.neoud.net)
                               │
-                       nginx :443  (TLS termination, Let's Encrypt)
-                          ├─ /            → static React bundle  (/home/nesource/app/ui/dist)
-                          ├─ /api/*       → proxy → 127.0.0.1:8000
-                          └─ /ws/*        → proxy (WebSocket upgrade) → 127.0.0.1:8000
+                  Caddy :443  (existing maybe-caddy-1 container)
+                       - Automatic Let's Encrypt cert
+                       - WebSocket upgrade native
+                       - Temporary basic_auth gate (Phase 6, removed in Phase 8)
+                              │
+                              └─ reverse_proxy  unix//run/nesource-api/api.sock
                                               │
-                                  uvicorn (systemd: nesource-api, 1 worker)
+                                  uvicorn (systemd: nesource-api, 1 worker, --uds)
                                   FastAPI app  (api.main:app)
-                                     │   in-process async + ThreadPoolExecutor(max_workers=3)
-                                     │   per-run state in `active_runs` dict
+                                     │   - /api/*  HTTP routes
+                                     │   - /ws/*   WebSocket
+                                     │   - "/"     SPAStaticFiles → /home/nesource/app/ui/dist
+                                     │             (defined last, so /api and /ws win first;
+                                     │              unknown paths fall back to index.html)
+                                     │   - in-process async + ThreadPoolExecutor(max_workers=3)
+                                     │   - per-run state in `active_runs` dict
                                      ▼
                                   PostgreSQL  (bh-postgres Docker container, 127.0.0.1:5432)
 ```
@@ -71,6 +79,8 @@ Browser ──HTTPS / WSS──> source.neoud.net  (DigitalOcean droplet, single
 **Why everything is on one box.** The pipeline runner (`api/pipeline_runner.py`) keeps run state — the per-run pause state, the WebSocket event queues, and the rolling buffer of recent run logs — in **module-level dicts**. That state can't be shared across processes, so the API must run as a single uvicorn worker on a single box. Externalising it (Redis / Postgres LISTEN-NOTIFY / a job queue) is the path to horizontal scaling and is documented as the deferred "Tier 3" upgrade.
 
 **Why same-origin matters.** The frontend's HTTP calls all use **relative paths** (`/api/...`). Under one subdomain, they resolve against `source.neoud.net` with zero code change. The session cookie is sent automatically — including on the WebSocket handshake — so the WebSocket doesn't need a token-in-query-param hack.
+
+**Why a Unix socket.** Caddy lives in a Docker container on its own bridge network (`maybe_net`). It can't reach `127.0.0.1` on the host. The droplet has no host firewall (`ufw` is inactive), so binding uvicorn to `0.0.0.0:<port>` would expose `/api` to the public internet bypassing Caddy's auth gate — bad. A Unix socket mounted into the Caddy container avoids both problems: no exposed port, Caddy reaches it directly via `reverse_proxy unix//run/nesource-api/api.sock`.
 
 **Concurrency model.** Within the single uvicorn process, `ThreadPoolExecutor(max_workers=N)` lets N pipelines run in parallel; async FastAPI handles many simultaneous HTTP/WS clients on the same worker. Per-run state is keyed by `run_id` in a dict (`active_runs`).
 
@@ -82,7 +92,7 @@ Browser ──HTTPS / WSS──> source.neoud.net  (DigitalOcean droplet, single
 
 2. **`PUT /api/config` rewrites `pipeline/config.py` on disk (today, pre-Phase 9).** This is a tracked source file being mutated at runtime. The CI deploy excludes it from rsync until Phase 9 retires that code path entirely (config moves to the DB per-user). After Phase 9 ships, the exclusion is no longer needed.
 
-3. **The app is never publicly reachable without a login.** Phase 6 ships nginx with a temporary HTTP Basic Auth gate. Phase 8 builds real per-user auth and only then removes the temp gate. The order is non-negotiable.
+3. **The app is never publicly reachable without a login.** Phase 6 ships Caddy with a temporary `basic_auth` gate. Phase 8 builds real per-user auth and only then removes the temp gate. The order is non-negotiable.
 
 4. **DB co-location.** The app currently runs on your laptop talking to the droplet's Postgres. After deploy, `DB_HOST=127.0.0.1` (or the Docker bridge, depending on networking — see Phase 3).
 
@@ -100,20 +110,17 @@ Each row links to the phase that uses it. Gather these before starting Phase 1.
 
 | Item | Phase | Notes |
 |---|---|---|
-| VPS public IP | 1, 2 | Last known `137.184.11.14` — **confirm current**. |
-| SSH access (initial sudo user + key) | 2 | For first bring-up; a dedicated `nesource` user is created in Phase 2. |
-| VPS OS / version | 2 | Assume Ubuntu 22.04 LTS unless you say otherwise — package commands assume `apt`. |
-| `bh-postgres` container details | 2, 3 | Container name, DB name, DB user, DB password, host port, whether networked to host or only Docker-bridge. |
-| All `.env` secret values | 3 | Full list in Phase 3 — Anthropic, Google Maps, Orthogonal, Notion default, x402, etc. |
+| VPS public IP | 1, 2 | **Confirmed: `137.184.11.14`** (Ubuntu 24.04.3 LTS, SSH as `root` via `~/.ssh/id_ed25519`). Note: shared with `money.neoud.net` (Maybe Finance + Caddy). |
+| `bh-postgres` container details | 2, 3 | **Confirmed:** container `bh-postgres`, user `bh_admin`, port 5432 mapped to host. App `.env` uses `DB_HOST=127.0.0.1` once co-located on the droplet. |
+| All `.env` secret values | 3 | Source: `/Users/neoudhaile/Desktop/bh-pipeline/.env`. Copied to the droplet with `DB_HOST` rewritten to `127.0.0.1` and two added: `NESOURCE_SECRET_KEY` (Fernet, generated in Phase 3) + `NESOURCE_MAX_CONCURRENT_RUNS=3`. |
 | Domain control for `neoud.net` | 1 | You confirmed you own it and can create records. |
-| Let's Encrypt notice email | 6 | Bounces / expiry notices go here. |
-| Temp gate credentials | 6 | `<TEMP_GATE_USER>` + `<TEMP_GATE_PASS>` for the HTTP Basic Auth gate that covers bring-up. |
-| GitHub repo admin | 7 | To add Actions secrets and the deploy key. |
+| Temp gate credentials | 6 | `<TEMP_GATE_USER>` + `<TEMP_GATE_PASS>` for the **Caddy `basic_auth`** gate (bcrypt — produced via `docker exec maybe-caddy-1 caddy hash-password`). |
+| GitHub repo admin | 7 | To add Actions secrets and the deploy key. Deferred until after the rest is live. |
 | Deploy SSH keypair | 7 | Generated locally; public key copied to VPS; private key as a GitHub Actions secret. |
 | First admin email + password | 8 | Seeded as the initial app user. |
 | Decision: admin-only user creation vs self-register | 9 | Default: admin-only for v1. |
-| `NESOURCE_MAX_CONCURRENT_RUNS` value | 10 | Default 3. |
-| Decision: VPS gets Node, or build UI on CI only | 5, 7 | Default: install Node for the first bring-up build; subsequent builds happen in CI. |
+
+**No longer needed:** Let's Encrypt notice email (Caddy provisions the cert automatically with default ACME flow), nginx/certbot install (we integrate with the existing Caddy instead).
 
 ---
 
@@ -129,7 +136,7 @@ Documented here so future you knows what's missing — not built in this deploym
 - **CI test gating.** Run pytest in CI and block deploy on failure.
 - **Per-user concurrency limits.** Current limit is global across all users; per-user is a later refinement.
 - **Horizontal scaling (Tier 3).** Pull run state out of process memory (Redis / Postgres LISTEN-NOTIFY) so multiple uvicorn workers or replicas can share it. Required only past dozens of concurrent users.
-- **Frontend asset CDN.** Cloudflare in front of nginx, or push to an object-storage bucket. Internal-scale doesn't need it.
+- **Frontend asset CDN.** Cloudflare in front of Caddy, or push to an object-storage bucket. Internal-scale doesn't need it.
 
 ---
 
@@ -242,15 +249,13 @@ DNS provider access (already confirmed in Phase 0).
 
 1. **SSH in** as `<VPS_ROOT>`.
 
-2. **Install OS packages**:
+2. **Install OS packages** (Ubuntu 24.04 ships Python 3.12 natively, which the app's deps support; no deadsnakes PPA needed). We *don't* install nginx or certbot — the existing Caddy handles both:
    ```bash
    apt update
-   apt install -y nginx certbot python3-certbot-nginx \
-                  git build-essential libpq-dev \
-                  python3.11 python3.11-venv python3.11-dev \
-                  apache2-utils curl
+   apt install -y git build-essential libpq-dev \
+                  python3.12 python3.12-venv python3.12-dev \
+                  curl rsync
    ```
-   *(Ubuntu 22.04 ships Python 3.10; install 3.11 via deadsnakes if not already present: `add-apt-repository -y ppa:deadsnakes/ppa` then re-run. Adjust if your OS provides 3.11 natively.)*
 
 3. **Create the service user** (does not get a login shell except for maintenance):
    ```bash
@@ -441,15 +446,16 @@ OS confirmation (assume Ubuntu 22.04 unless otherwise), PG creds, decision on DB
    chown nesource:nesource /home/nesource/app/.env
    ```
 
-4. **Smoke-test uvicorn** as `nesource`:
+4. **Smoke-test uvicorn** as `nesource` (a brief TCP listen on a free port; production binding switches to a Unix socket in Phase 4):
    ```bash
    cd /home/nesource/app
-   venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000 &
+   venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8001 &
    sleep 2
-   curl -s http://127.0.0.1:8000/api/status
+   curl -s http://127.0.0.1:8001/api/status
    # → {"is_running":false,"is_paused":false,"active_run_id":null,"next_run_at":null}
    kill %1
    ```
+   (Port 8000 is occupied by another container on this VPS — `lepro-controller`. Port 8001 is free for the transient smoke test.)
 
 ### Verify
 
@@ -477,7 +483,7 @@ All secret values from Phase 0.
 
    ```ini
    [Unit]
-   Description=Ne'Source FastAPI backend (uvicorn)
+   Description=Ne'Source FastAPI backend (uvicorn, Unix socket)
    After=network-online.target docker.service
    Wants=network-online.target docker.service
 
@@ -486,9 +492,23 @@ All secret values from Phase 0.
    User=nesource
    Group=nesource
    WorkingDirectory=/home/nesource/app
+
+   # /run/nesource-api is auto-created by systemd at start, owned by nesource:nesource.
+   # 0755 lets Caddy (running as root inside its container, via host-mounted volume)
+   # traverse the directory; the socket inside is auto-created by uvicorn at 0666
+   # (set via --uds-permissions below) so Caddy can read+write it.
+   RuntimeDirectory=nesource-api
+   RuntimeDirectoryMode=0755
+
    ExecStart=/home/nesource/app/venv/bin/uvicorn api.main:app \
-             --host 127.0.0.1 --port 8000 --workers 1 \
-             --proxy-headers --forwarded-allow-ips=127.0.0.1
+             --uds /run/nesource-api/api.sock \
+             --workers 1 \
+             --proxy-headers --forwarded-allow-ips='*'
+
+   # Ensure the socket is reachable from the (root-owned) Caddy container.
+   # uvicorn does not have a --uds-permissions flag; we chmod it after start.
+   ExecStartPost=/bin/sh -c 'for i in 1 2 3 4 5; do [ -S /run/nesource-api/api.sock ] && chmod 666 /run/nesource-api/api.sock && exit 0; sleep 0.5; done; exit 1'
+
    Restart=always
    RestartSec=5
    StandardOutput=journal
@@ -510,7 +530,9 @@ All secret values from Phase 0.
 
    Notes:
    - The single worker (`--workers 1`) is **load-bearing**: run state lives in process memory.
-   - `--proxy-headers` lets FastAPI trust `X-Forwarded-For` / `X-Forwarded-Proto` from nginx (loopback only).
+   - `--uds /run/...sock` makes uvicorn listen on a Unix socket instead of a TCP port. Caddy reverse-proxies to this socket via a volume mount (Phase 6); no port is exposed to the public internet.
+   - `--proxy-headers --forwarded-allow-ips='*'` is safe here because *only Caddy* can connect to the socket (no network exposure).
+   - `RuntimeDirectory=nesource-api` makes systemd create `/run/nesource-api` owned by `nesource` at service start, and remove it on stop. `ExecStartPost` chmods the socket once uvicorn has created it (uvicorn lacks a `--uds-permissions` flag).
    - `WorkingDirectory=/home/nesource/app` is required so `load_dotenv()` finds `.env`.
    - `ReadWritePaths=/home/nesource/app` allows the (pre-Phase-9) `pipeline/config.py` rewrites by `PUT /api/config` to succeed.
 
@@ -530,16 +552,18 @@ All secret values from Phase 0.
 ### Verify
 
 ```bash
-systemctl is-active nesource-api          # → active
-curl -s http://127.0.0.1:8000/api/status  # → JSON
-systemctl restart nesource-api            # restart cleanly
-curl -s http://127.0.0.1:8000/api/status  # still JSON
+systemctl is-active nesource-api                                           # → active
+ls -la /run/nesource-api/api.sock                                          # srw-rw-rw- nesource nesource
+curl -s --unix-socket /run/nesource-api/api.sock http://x/api/status       # → JSON
+systemctl restart nesource-api                                             # restart cleanly
+sleep 1 && ls -la /run/nesource-api/api.sock                               # socket recreated, 0666
+curl -s --unix-socket /run/nesource-api/api.sock http://x/api/status       # still JSON
 # Optional: reboot the VPS and re-verify the service comes back up.
 ```
 
 ### Deliverable
 
-`nesource-api.service` active, journaled, enabled at boot.
+`nesource-api.service` active, journaled, enabled at boot; socket at `/run/nesource-api/api.sock` (mode 0666) answers `/api/status` over `--unix-socket`.
 
 ### Needs from you
 
@@ -547,24 +571,15 @@ Nothing additional.
 
 ---
 
-## Phase 5 — Frontend build + WebSocket URL fix
+## Phase 5 — Frontend build + WebSocket URL fix + SPA static mount
 
-**Goal.** `ui/dist/` populated on the VPS, with the one same-origin WebSocket fix applied.
+**Goal.** `ui/dist/` populated on the VPS, the same-origin WebSocket fix applied, and FastAPI mounting the bundle via `SPAStaticFiles` so Caddy can reverse-proxy *everything* to one upstream.
 
-**Prerequisites.** Phase 4 (running API to talk to).
+**Prerequisites.** Phase 4 (uvicorn running on the socket).
 
-### Required code change
+### Required code change 1 — WebSocket URL (already committed in `25abaaa`)
 
-Currently `ui/src/api.ts:87` hardcodes the WebSocket URL to localhost:
-
-```ts
-export function openRunSocket(runId: number, onEvent: (e: PipelineEvent) => void): WebSocket {
-  const ws = new WebSocket(`ws://127.0.0.1:8000/ws/runs/${runId}`)
-  …
-}
-```
-
-Replace with a same-origin derivation that works in both dev (Vite proxies `/ws`) and prod (nginx proxies `/ws`):
+`ui/src/api.ts`'s `openRunSocket` now derives the WS URL from `window.location`, so the same code works in dev (Vite proxies `/ws`) and prod (Caddy proxies `/ws`):
 
 ```ts
 export function openRunSocket(runId: number, onEvent: (e: PipelineEvent) => void): WebSocket {
@@ -575,9 +590,40 @@ export function openRunSocket(runId: number, onEvent: (e: PipelineEvent) => void
 }
 ```
 
-Commit this change to `main` before the first deploy.
-
 *No CORS change is required.* Production is same-origin, so the existing `allow_origins=['http://localhost:5173']` setting (in `api/main.py`) is fine — it's exercised only in dev.
+
+### Required code change 2 — `SPAStaticFiles` mount
+
+Add a small `SPAStaticFiles` class (Starlette's `StaticFiles` subclass that falls back to `index.html` for unknown paths — proper SPA routing) and mount it at `/` at the *very end* of `api/main.py`, so all explicit `/api/*` and `/ws/*` routes win first:
+
+```python
+# At the very bottom of api/main.py — after all routes + the WS handler.
+
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+_DIST = Path(__file__).resolve().parent.parent / 'ui' / 'dist'
+
+class _SPAStaticFiles(StaticFiles):
+    """StaticFiles + SPA fallback: any path that does not match a real file
+    returns index.html so client-side routing works on deep links."""
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404:
+                return FileResponse(self.directory / 'index.html')
+            raise
+
+if _DIST.is_dir():
+    app.mount('/', _SPAStaticFiles(directory=_DIST, html=True), name='spa')
+```
+
+The `if _DIST.is_dir()` guard means the mount is a no-op in dev (where `ui/dist` hasn't been built — Vite serves the SPA on `:5173`). In prod, the bundle exists and FastAPI serves it.
+
+Commit this change to the `docs/deployment-plan` branch before Phase 6 (Caddy needs the SPA to actually exist behind the socket).
 
 ### Steps to build
 
@@ -608,13 +654,18 @@ Pick one for the first deploy. After Phase 7, CI/CD owns ongoing builds.
 ### Verify
 
 ```bash
-ls /home/nesource/app/ui/dist/index.html       # exists
-ls /home/nesource/app/ui/dist/assets/          # has a hashed JS + CSS
+ls /home/nesource/app/ui/dist/index.html                                              # exists
+ls /home/nesource/app/ui/dist/assets/                                                 # hashed JS + CSS
+
+# After systemd reloads (or restart nesource-api so it picks up the mount):
+curl -s --unix-socket /run/nesource-api/api.sock http://x/ | head -c 200              # → <!DOCTYPE html>... (index.html)
+curl -s --unix-socket /run/nesource-api/api.sock http://x/api/status                  # → JSON, not HTML
+curl -s --unix-socket /run/nesource-api/api.sock http://x/leads/deep-link             # → index.html (SPA fallback)
 ```
 
 ### Deliverable
 
-`ui/dist/` present on the VPS, ready to be served by nginx.
+`ui/dist/` present on the VPS, FastAPI mounts it via `SPAStaticFiles`, the socket serves both `/api/*` JSON and the SPA HTML correctly. Ready for Caddy to reverse-proxy in Phase 6.
 
 ### Needs from you
 
@@ -622,141 +673,119 @@ Decision: Option A (install Node on VPS) or Option B (build locally). Default A.
 
 ---
 
-## Phase 6 — nginx + TLS + temporary gate
+## Phase 6 — Caddy integration + TLS + temporary gate
 
-**Goal.** `https://source.neoud.net` serves the app, gated by HTTP Basic Auth as a temporary safety while real auth is being built.
+**Goal.** `https://source.neoud.net` serves the app through the **existing Caddy** (`maybe-caddy-1` container), gated by HTTP Basic Auth as a temporary safety while real app auth is being built.
 
-**Prerequisites.** Phase 1 (DNS), Phase 4 (running API), Phase 5 (built UI).
+**Prerequisites.** Phase 1 (DNS), Phase 4 (systemd-supervised uvicorn answering on `/run/nesource-api/api.sock`), Phase 5 (`SPAStaticFiles` mount committed + `ui/dist` built).
+
+**Background — the shared VPS.** The droplet already runs **Caddy v2** in a Docker container (`maybe-caddy-1`) that owns ports 80/443 and serves `money.neoud.net` for a Maybe Finance install. Its config lives at `/root/docker-apps/maybe/Caddyfile` and the compose file at `/root/docker-apps/maybe/compose.yml`. We add a `source.neoud.net` block to that Caddyfile and a single volume mount to the compose. Caddy handles ACME automatically (no certbot, no timer) and forwards WebSocket upgrades natively.
 
 ### Steps
 
-1. **Create the temporary htpasswd** for the gate:
+1. **Generate a bcrypt hash for the temp-gate password** using Caddy's own helper (so the hash format is exactly what `basic_auth` expects):
    ```bash
-   htpasswd -c /etc/nginx/.htpasswd_temp <TEMP_GATE_USER>
-   # (will prompt for <TEMP_GATE_PASS>)
+   ssh root@<VPS_IP> 'docker exec maybe-caddy-1 caddy hash-password --plaintext "<TEMP_GATE_PASS>"'
+   # → $2a$14$AbcDef…
+   ```
+   Save the resulting `$2a$14$…` hash for the Caddyfile below.
+
+2. **Add the `extra_hosts` mount AND a volume for the socket directory** to `/root/docker-apps/maybe/compose.yml`. Edit the `caddy:` service block to add the bolded lines:
+
+   ```yaml
+     caddy:
+       image: caddy:2
+       restart: unless-stopped
+       ports:
+         - 80:80
+         - 443:443
+       volumes:
+         - ./Caddyfile:/etc/caddy/Caddyfile:ro
+         - caddy-data:/data
+         - caddy-config:/config
+         - /run/nesource-api:/run/nesource-api:ro   # ← ADD: socket dir mount
+       depends_on:
+         - web
+       networks:
+         - maybe_net
    ```
 
-2. **Write a minimal pre-TLS site config** at `/etc/nginx/sites-available/source.neoud.net` so certbot's HTTP-01 challenge can succeed:
+   *(`extra_hosts` is not needed — we use a Unix socket, not `host.docker.internal`.)*
 
-   ```nginx
-   server {
-       listen 80;
-       server_name source.neoud.net;
-       location /.well-known/acme-challenge/ { root /var/www/html; }
-       location / { return 404; }
-   }
-   ```
+3. **Edit `/root/docker-apps/maybe/Caddyfile`** as root, adding a new server block *alongside* the existing `money.neoud.net` block:
 
-3. **Enable + reload**:
-   ```bash
-   ln -sf /etc/nginx/sites-available/source.neoud.net /etc/nginx/sites-enabled/
-   rm -f /etc/nginx/sites-enabled/default     # drop the welcome page
-   nginx -t && systemctl reload nginx
-   ```
-
-4. **Get the TLS cert** (this also installs `certbot.timer` for auto-renewal):
-   ```bash
-   certbot --nginx -d source.neoud.net \
-           --redirect --hsts \
-           --email <YOUR_EMAIL> \
-           --agree-tos --no-eff-email
-   ```
-   certbot rewrites the site file. We overwrite it next.
-
-5. **Replace `/etc/nginx/sites-available/source.neoud.net`** with the production config:
-
-   ```nginx
-   server {
-       listen 80;
-       server_name source.neoud.net;
-       return 301 https://$host$request_uri;
+   ```caddyfile
+   money.neoud.net {
+       # ── existing Maybe Finance app — DO NOT TOUCH ──
+       reverse_proxy web:3000
    }
 
-   server {
-       listen 443 ssl http2;
-       server_name source.neoud.net;
+   source.neoud.net {
+       # ── Ne'Source (proxied via Unix socket to systemd-managed uvicorn) ──
 
-       ssl_certificate     /etc/letsencrypt/live/source.neoud.net/fullchain.pem;
-       ssl_certificate_key /etc/letsencrypt/live/source.neoud.net/privkey.pem;
-       include             /etc/letsencrypt/options-ssl-nginx.conf;
-       ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
-
-       # ── Temporary gate — REMOVE in Phase 8 once app auth is live ──
-       auth_basic           "Ne'Source (temporary)";
-       auth_basic_user_file /etc/nginx/.htpasswd_temp;
-
-       # ── Static frontend ──
-       root  /home/nesource/app/ui/dist;
-       index index.html;
-
-       # CSV upload limit is 10 MB; allow headroom for multipart overhead.
-       client_max_body_size 12m;
-
-       # ── API ──
-       location /api/ {
-           proxy_pass         http://127.0.0.1:8000;
-           proxy_http_version 1.1;
-           proxy_set_header   Host              $host;
-           proxy_set_header   X-Real-IP         $remote_addr;
-           proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-           proxy_set_header   X-Forwarded-Proto $scheme;
-           proxy_read_timeout 3600s;
-           proxy_send_timeout 3600s;
+       # Temporary HTTP Basic Auth gate — REMOVE in Phase 8 once app auth is live.
+       basic_auth {
+           <TEMP_GATE_USER> <bcrypt-hash-from-step-1>
        }
 
-       # ── WebSocket ──
-       location /ws/ {
-           proxy_pass         http://127.0.0.1:8000;
-           proxy_http_version 1.1;
-           proxy_set_header   Upgrade           $http_upgrade;
-           proxy_set_header   Connection        "upgrade";
-           proxy_set_header   Host              $host;
-           proxy_set_header   X-Real-IP         $remote_addr;
-           proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-           proxy_set_header   X-Forwarded-Proto $scheme;
-           proxy_read_timeout 3600s;
-           proxy_send_timeout 3600s;
+       # WebSocket + API + SPA static all flow to the same upstream (FastAPI).
+       reverse_proxy unix//run/nesource-api/api.sock {
+           # Caddy v2 forwards WebSocket Upgrade headers automatically.
+           # Long-running run streams need a tolerant read timeout.
+           transport http {
+               read_timeout 1h
+               write_timeout 1h
+           }
        }
 
-       # ── SPA fallback ──
-       location / {
-           try_files $uri $uri/ /index.html;
+       # CSV upload limit (FastAPI rejects > 10 MB internally; let Caddy through).
+       request_body {
+           max_size 12MB
        }
    }
    ```
 
-   `proxy_read_timeout 3600s` accommodates long-running pipelines that keep the WebSocket open without sending data for stretches (keepalive `ping` events fire every 15s, but allowing one-hour silence is safer than fighting nginx defaults).
+4. **Apply the changes.** Because `volumes:` changed, the Caddy container needs to be **recreated** (a plain `caddy reload` won't pick up new mounts):
 
-6. **Reload nginx and verify auto-renewal**:
    ```bash
-   nginx -t && systemctl reload nginx
-   systemctl status certbot.timer --no-pager
-   certbot renew --dry-run
+   ssh root@<VPS_IP> 'cd /root/docker-apps/maybe && docker compose up -d caddy'
+   ```
+   This drops Caddy for ~5 s (Maybe will be unreachable briefly), then comes back up with the socket mount and the new Caddyfile loaded. Caddy auto-fetches the Let's Encrypt cert for `source.neoud.net` on first HTTPS request (uses the existing `caddy-data` volume's ACME account).
+
+   For subsequent Caddyfile-only edits (e.g., removing the temp gate in Phase 8), use the non-disruptive reload:
+   ```bash
+   ssh root@<VPS_IP> 'docker exec maybe-caddy-1 caddy reload --config /etc/caddy/Caddyfile'
    ```
 
 ### Verify
 
 ```bash
 # Unauthed → 401
-curl -I https://source.neoud.net/                       # HTTP/2 401
+curl -I https://source.neoud.net/                                                      # HTTP/2 401
 
-# Authed → 200 (index.html)
-curl -I -u <TEMP_GATE_USER>:<TEMP_GATE_PASS> https://source.neoud.net/
+# Authed → 200 (SPA's index.html, served by FastAPI through Caddy)
+curl -I -u <TEMP_GATE_USER>:<TEMP_GATE_PASS> https://source.neoud.net/                # HTTP/2 200; content-type: text/html
 
 # Authed API → JSON
-curl -s -u <TEMP_GATE_USER>:<TEMP_GATE_PASS> https://source.neoud.net/api/status
+curl -s -u <TEMP_GATE_USER>:<TEMP_GATE_PASS> https://source.neoud.net/api/status      # → {"is_running":false,...}
 
-# Browser: visit https://source.neoud.net, enter Basic Auth credentials, app loads.
-# Open the network tab and trigger any /api endpoint to confirm the proxy works.
+# Caddy successfully obtained the cert
+ssh root@<VPS_IP> 'docker exec maybe-caddy-1 ls /data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/source.neoud.net/ 2>/dev/null'
+
+# Browser smoke: visit https://source.neoud.net, enter Basic Auth, the app should load
+# and a /api/status fetch in the network tab should succeed.
+
+# Maybe Finance still works (sanity check we didn't break it):
+curl -fsS -I https://money.neoud.net/                                                  # HTTP/2 200
 ```
 
 ### Deliverable
 
-App live at `https://source.neoud.net`, gated by HTTP Basic Auth, TLS via Let's Encrypt with auto-renewal.
+`https://source.neoud.net` serves the app over TLS (Caddy-managed), gated by `basic_auth`. The existing `money.neoud.net` continues to work unchanged.
 
 ### Needs from you
 
-`<YOUR_EMAIL>` (Let's Encrypt), `<TEMP_GATE_USER>` + `<TEMP_GATE_PASS>`.
+`<TEMP_GATE_USER>` + `<TEMP_GATE_PASS>` for the Caddy `basic_auth` gate. (No Let's Encrypt email needed — Caddy uses its default ACME flow with no contact email by default.)
 
 ---
 
@@ -843,7 +872,7 @@ App live at `https://source.neoud.net`, gated by HTTP Basic Auth, TLS via Let's 
              set -euo pipefail
              status=$(ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || '22' }} \
                           ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
-                          'curl -fsS http://127.0.0.1:8000/api/status || echo {}')
+                          'curl -fsS --unix-socket /run/nesource-api/api.sock http://x/api/status || echo {}')
              echo "Server status: $status"
              if echo "$status" | grep -Eq '"is_running":[[:space:]]*true'; then
                echo "::error::A pipeline run is in progress; aborting deploy."
@@ -883,7 +912,7 @@ App live at `https://source.neoud.net`, gated by HTTP Basic Auth, TLS via Let's 
              fi
              sudo systemctl restart nesource-api
              sleep 3
-             curl -fsS http://127.0.0.1:8000/api/status >/dev/null
+             curl -fsS --unix-socket /run/nesource-api/api.sock http://x/api/status >/dev/null
              EOF
    ```
 
@@ -913,7 +942,7 @@ GitHub repo admin (to add secrets and the deploy key).
 
 ## Phase 8 — Authentication (per-user accounts)
 
-**Goal.** App reachable only after a real per-user login. Temp nginx gate retired.
+**Goal.** App reachable only after a real per-user login. Temporary Caddy `basic_auth` gate retired.
 
 **Prerequisites.** Phase 7 (CI in place so this phase can iterate via push-to-deploy).
 
@@ -1131,10 +1160,9 @@ Add `credentials: 'include'` to every `fetch(...)` call. Add a logout button som
    curl -u <TEMP_GATE_USER>:<TEMP_GATE_PASS> -i https://source.neoud.net/api/status
    # → HTTP/2 401 (app layer; not the Basic Auth layer)
    ```
-7. **Remove the temporary nginx gate.** Edit `/etc/nginx/sites-available/source.neoud.net`, delete the two `auth_basic*` lines, then:
+7. **Remove the temporary Caddy `basic_auth` gate.** Edit `/root/docker-apps/maybe/Caddyfile`, delete the `basic_auth { ... }` block inside the `source.neoud.net` server, then reload Caddy (non-disruptive, no container restart):
    ```bash
-   nginx -t && systemctl reload nginx
-   rm /etc/nginx/.htpasswd_temp
+   ssh root@<VPS_IP> 'docker exec maybe-caddy-1 caddy reload --config /etc/caddy/Caddyfile'
    ```
 8. **Verify final state**:
    ```bash
@@ -1150,11 +1178,11 @@ Add `credentials: 'include'` to every `fetch(...)` call. Add a logout button som
 - After login, the dashboard works as before.
 - Logout clears the cookie; subsequent requests are 401 again.
 - WebSocket without the cookie is closed (code 1008).
-- No nginx Basic Auth prompt anywhere.
+- No Caddy Basic Auth prompt anywhere.
 
 ### Deliverable
 
-App is reachable **only** via per-user app login. Temp nginx gate removed.
+App is reachable **only** via per-user app login. Temporary Caddy `basic_auth` gate removed.
 
 ### Needs from you
 
@@ -1486,8 +1514,8 @@ docker exec bh-postgres psql -U <PG_USER> -d <PG_DB> -c \
 | Active runs | `curl -fsS http://127.0.0.1:8000/api/status` |
 | DB shell | `docker exec -it bh-postgres psql -U <PG_USER> <PG_DB>` |
 | Apply migrations | `cd /home/nesource/app && scripts/migrate.sh` |
-| Renew cert (dry-run) | `certbot renew --dry-run` |
-| Cert renewal timer | `systemctl status certbot.timer` |
+| Cert renewal | Caddy auto-renews (no action needed). Inspect: `ssh root@<VPS_IP> 'docker exec maybe-caddy-1 ls /data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/source.neoud.net/'` |
+| Caddy reload (config-only) | `ssh root@<VPS_IP> 'docker exec maybe-caddy-1 caddy reload --config /etc/caddy/Caddyfile'` |
 | Disk usage of backups | `du -sh /home/nesource/backups/` |
 | Recent CI deploys | `gh run list --workflow=Deploy --limit 5` (locally) |
 
@@ -1528,7 +1556,9 @@ After Phase 11, you have:
 | `bh-postgres` | The existing Docker container running PostgreSQL 15 on the droplet. |
 | `nesource` | The Linux service user created in Phase 2 that owns the app directory and runs uvicorn. |
 | `nesource-api` | The systemd unit that runs uvicorn. |
-| `temp gate` | The HTTP Basic Auth restriction in nginx that covers bring-up (Phase 6) and is removed in Phase 8. |
+| `temp gate` | The HTTP Basic Auth restriction in Caddy (`basic_auth` directive) that covers bring-up (Phase 6) and is removed in Phase 8. |
+| `maybe-caddy-1` | The existing Caddy v2 container on the droplet (serves `money.neoud.net` for a Maybe Finance install). We add `source.neoud.net` to its Caddyfile. |
+| `/run/nesource-api/api.sock` | The Unix domain socket uvicorn listens on (created by systemd via `RuntimeDirectory`). Mounted into the Caddy container so Caddy can `reverse_proxy` to it. |
 | `NESOURCE_SECRET_KEY` | Fernet key used to encrypt per-user secrets in the DB. Set in `.env`; must be backed up. |
 | `NESOURCE_MAX_CONCURRENT_RUNS` | Cap on parallel pipeline runs in the single uvicorn process. |
 | `schema_migrations` | Table tracking which migration files have been applied. |

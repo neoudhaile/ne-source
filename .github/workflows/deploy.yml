@@ -38,12 +38,13 @@ jobs:
 
       # NOTE: Phase 8 swaps this guard to /api/health (auth-exempt) once
       # /api/status becomes auth-required. See DEPLOYMENT_PLAN.md §8.5/§8.13.
+      # The socket path matches the systemd unit's RuntimeDirectory in Phase 4.
       - name: Refuse if a pipeline run is active
         run: |
           set -euo pipefail
           status=$(ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || '22' }} \
                        ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
-                       'curl -fsS http://127.0.0.1:8000/api/status || echo {}')
+                       'curl -fsS --unix-socket /run/nesource-api/api.sock http://x/api/status || echo {}')
           echo "Server status: $status"
           if echo "$status" | grep -Eq '"is_running":[[:space:]]*true'; then
             echo "::error::A pipeline run is in progress; aborting deploy."
@@ -83,5 +84,5 @@ jobs:
           fi
           sudo systemctl restart nesource-api
           sleep 3
-          curl -fsS http://127.0.0.1:8000/api/status >/dev/null
+          curl -fsS --unix-socket /run/nesource-api/api.sock http://x/api/status >/dev/null
           EOF

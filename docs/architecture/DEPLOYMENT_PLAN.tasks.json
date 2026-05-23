@@ -45,7 +45,7 @@
       "deliverable": "Repo + venv on VPS; migrations/0000_baseline_schema.sql committed; schema_migrations table exists and baseline marked applied; scripts/migrate.sh committed (executable) and ready for CI to invoke from Phase 7+.",
       "blocks": [3, 4],
       "tasks": [
-        { "id": "2.1", "title": "Install OS packages on VPS: nginx certbot python3-certbot-nginx git build-essential libpq-dev python3.11 python3.11-venv python3.11-dev apache2-utils curl", "status": "pending" },
+        { "id": "2.1", "title": "Install OS packages on VPS (Ubuntu 24.04, Python 3.12): git build-essential libpq-dev python3.12 python3.12-venv python3.12-dev curl rsync — NOT nginx/certbot (existing maybe-caddy-1 handles HTTPS)", "status": "pending" },
         { "id": "2.2", "title": "Create nesource service user with home dir + bash shell; add to docker group", "status": "pending" },
         { "id": "2.3", "title": "As nesource: clone github.com/neoudhaile/ne-source to /home/nesource/app; checkout main", "status": "pending" },
         { "id": "2.4", "title": "Build Python 3.11 venv at /home/nesource/app/venv; pip install -r requirements.txt", "status": "pending" },
@@ -67,51 +67,51 @@
         { "id": "3.1", "title": "Create /home/nesource/app/.env from the template in Phase 3 of DEPLOYMENT_PLAN.md (all secret values filled in)", "status": "pending" },
         { "id": "3.2", "title": "Generate NESOURCE_SECRET_KEY via Fernet.generate_key(); add to .env; save the value in the password manager", "status": "pending" },
         { "id": "3.3", "title": "Set .env permissions: chmod 600, chown nesource:nesource", "status": "pending" },
-        { "id": "3.4", "title": "Smoke test: venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000, curl /api/status returns expected JSON", "status": "pending" }
+        { "id": "3.4", "title": "Smoke test: venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8001, curl /api/status returns expected JSON (transient TCP test; production uses Unix socket — Phase 4)", "status": "pending" }
       ]
     },
     {
       "id": 4,
-      "name": "systemd service",
+      "name": "systemd service (Unix socket)",
       "status": "pending",
-      "deliverable": "nesource-api.service active, journaled, boot-enabled; survives restart and reboot.",
+      "deliverable": "nesource-api.service active, journaled, boot-enabled; /run/nesource-api/api.sock mode 0666 answers /api/status via --unix-socket.",
       "blocks": [6],
       "tasks": [
-        { "id": "4.1", "title": "Write /etc/systemd/system/nesource-api.service per the unit content in Phase 4 (single worker, ReadWritePaths, hardening)", "status": "pending" },
+        { "id": "4.1", "title": "Write /etc/systemd/system/nesource-api.service per Phase 4 — RuntimeDirectory=nesource-api, ExecStart uvicorn --uds /run/nesource-api/api.sock --workers 1 --proxy-headers --forwarded-allow-ips=*, ExecStartPost chmod 0666 the socket, hardening directives", "status": "pending" },
         { "id": "4.2", "title": "systemctl daemon-reload; enable + start nesource-api", "status": "pending" },
-        { "id": "4.3", "title": "Verify systemctl status active; curl http://127.0.0.1:8000/api/status returns JSON", "status": "pending" },
-        { "id": "4.4", "title": "Verify clean restart: systemctl restart nesource-api then re-curl /api/status", "status": "pending" },
+        { "id": "4.3", "title": "Verify systemctl status active; ls /run/nesource-api/api.sock shows srw-rw-rw-; curl --unix-socket /run/nesource-api/api.sock http://x/api/status returns JSON", "status": "pending" },
+        { "id": "4.4", "title": "Verify clean restart: systemctl restart nesource-api; socket recreated; /api/status still answers", "status": "pending" },
         { "id": "4.5", "title": "(Optional) Reboot the VPS and verify the service auto-starts", "status": "pending" }
       ]
     },
     {
       "id": 5,
-      "name": "Frontend build + WebSocket URL fix",
+      "name": "Frontend build + WebSocket URL fix + SPA static mount",
       "status": "pending",
-      "deliverable": "ui/dist/ populated on the VPS; the same-origin WebSocket fix is committed to main.",
+      "deliverable": "ui/dist/ on the VPS; WS URL same-origin fix in api.ts; SPAStaticFiles mount appended to api/main.py; FastAPI serves both /api/* JSON and SPA index.html via the socket.",
       "blocks": [6],
       "tasks": [
-        { "id": "5.1", "title": "Apply the WebSocket URL one-liner to ui/src/api.ts (derive scheme + host from window.location); commit to main", "status": "pending" },
-        { "id": "5.2", "title": "Choose Option A (install Node 20 on VPS) or Option B (build locally + rsync); default A", "status": "pending" },
-        { "id": "5.3", "title": "(Option A) Install Node 20 on VPS via NodeSource setup script + apt install nodejs", "status": "pending" },
-        { "id": "5.4", "title": "Run npm ci && npm run build in ui/; verify ui/dist/index.html and assets/ present", "status": "pending" }
+        { "id": "5.1", "title": "Apply the WebSocket URL one-liner to ui/src/api.ts (derive scheme + host from window.location); commit (already done in 25abaaa)", "status": "completed" },
+        { "id": "5.2", "title": "Append SPAStaticFiles class + mount to api/main.py per Phase 5 (defined after all routes; falls back to index.html for unknown paths so React Router deep-links work); commit + push", "status": "pending" },
+        { "id": "5.3", "title": "Choose Option A (install Node 20 on VPS) or Option B (build locally + rsync); default A", "status": "pending" },
+        { "id": "5.4", "title": "(Option A) Install Node 20 on VPS via NodeSource setup script + apt install nodejs", "status": "pending" },
+        { "id": "5.5", "title": "Run npm ci && npm run build in ui/; verify ui/dist/index.html and assets/ present", "status": "pending" },
+        { "id": "5.6", "title": "Restart nesource-api so the SPAStaticFiles mount picks up the dist dir; verify curl --unix-socket .../ returns index.html and .../api/status returns JSON", "status": "pending" }
       ]
     },
     {
       "id": 6,
-      "name": "nginx + TLS + temporary gate",
+      "name": "Caddy integration + TLS + temporary gate",
       "status": "pending",
-      "deliverable": "https://source.neoud.net serves the app over TLS, gated by HTTP Basic Auth; certbot.timer renewing.",
+      "deliverable": "https://source.neoud.net serves the app via the existing maybe-caddy-1 Caddy (auto Let's Encrypt cert), gated by Caddy basic_auth; money.neoud.net continues to work unchanged.",
       "blocks": [7],
       "tasks": [
-        { "id": "6.1", "title": "Create /etc/nginx/.htpasswd_temp with htpasswd -c using <TEMP_GATE_USER>/<TEMP_GATE_PASS>", "status": "pending" },
-        { "id": "6.2", "title": "Write pre-TLS minimal nginx site config at /etc/nginx/sites-available/source.neoud.net (port 80, ACME challenge location)", "status": "pending" },
-        { "id": "6.3", "title": "Enable site (ln -sf into sites-enabled), remove default site; nginx -t; reload", "status": "pending" },
-        { "id": "6.4", "title": "Run certbot --nginx -d source.neoud.net --redirect --hsts --email <YOUR_EMAIL> --agree-tos --no-eff-email", "status": "pending" },
-        { "id": "6.5", "title": "Replace site config with the production version: TLS server block, static root /home/nesource/app/ui/dist, /api and /ws proxies (WS upgrade headers, 3600s read timeout), SPA fallback, client_max_body_size 12m, temp auth_basic gate", "status": "pending" },
-        { "id": "6.6", "title": "nginx -t; systemctl reload nginx", "status": "pending" },
-        { "id": "6.7", "title": "Verify: curl -I https://source.neoud.net returns 401; with -u creds returns 200; /api/status returns JSON; WebSocket connects in browser", "status": "pending" },
-        { "id": "6.8", "title": "Verify auto-renewal: systemctl status certbot.timer is active; certbot renew --dry-run succeeds", "status": "pending" }
+        { "id": "6.1", "title": "Generate bcrypt hash for the temp gate password: ssh root@VPS 'docker exec maybe-caddy-1 caddy hash-password --plaintext <TEMP_GATE_PASS>'", "status": "pending" },
+        { "id": "6.2", "title": "Add volume mount '- /run/nesource-api:/run/nesource-api:ro' to the caddy: service block in /root/docker-apps/maybe/compose.yml", "status": "pending" },
+        { "id": "6.3", "title": "Add source.neoud.net server block to /root/docker-apps/maybe/Caddyfile: basic_auth { <TEMP_GATE_USER> <bcrypt-hash> } + reverse_proxy unix//run/nesource-api/api.sock { transport http { read_timeout 1h write_timeout 1h } } + request_body { max_size 12MB }", "status": "pending" },
+        { "id": "6.4", "title": "Recreate Caddy container to pick up the new volume mount: cd /root/docker-apps/maybe && docker compose up -d caddy", "status": "pending" },
+        { "id": "6.5", "title": "Verify Caddy auto-fetched the Let's Encrypt cert for source.neoud.net (ls /data/caddy/certificates/.../source.neoud.net/ inside container after first HTTPS request)", "status": "pending" },
+        { "id": "6.6", "title": "Verify: curl -I https://source.neoud.net returns 401; with -u <user>:<pass> returns 200 + content-type:text/html; /api/status returns JSON; money.neoud.net still HTTP/2 200", "status": "pending" }
       ]
     },
     {
@@ -125,7 +125,7 @@
         { "id": "7.2", "title": "Append nesource_deploy.pub to /home/nesource/.ssh/authorized_keys on VPS (mode 600)", "status": "pending" },
         { "id": "7.3", "title": "Add sudoers entry /etc/sudoers.d/nesource-deploy: nesource ALL=(root) NOPASSWD: /usr/bin/systemctl restart nesource-api, /usr/bin/systemctl status nesource-api", "status": "pending" },
         { "id": "7.4", "title": "Add GitHub repo Actions secrets: VPS_HOST, VPS_USER=nesource, VPS_SSH_KEY (private key contents), VPS_PORT (if non-default)", "status": "pending" },
-        { "id": "7.5", "title": "Commit .github/workflows/deploy.yml per the YAML in Phase 7 (checkout, setup-node, build UI, SSH setup, pre-deploy active-run guard against /api/status, rsync repo + dist excluding .env + pipeline/config.py + venv + node_modules + .git, pip install, scripts/migrate.sh if present, restart)", "status": "pending" },
+        { "id": "7.5", "title": "Commit .github/workflows/deploy.yml per Phase 7 (checkout, setup-node, build UI, SSH setup, pre-deploy active-run guard via curl --unix-socket /run/nesource-api/api.sock, rsync repo + dist excluding .env + pipeline/config.py + venv + node_modules + .git, pip install, scripts/migrate.sh if present, restart) — already committed in 25abaaa + updated for socket", "status": "completed" },
         { "id": "7.6", "title": "Push a trivial change to main; verify Actions run succeeds; verify change visible at https://source.neoud.net", "status": "pending" }
       ]
     },
@@ -154,8 +154,8 @@
         { "id": "8.16", "title": "Run scripts/seed_admin.py with <ADMIN_EMAIL>/<ADMIN_PASSWORD>", "status": "pending" },
         { "id": "8.17", "title": "Test login flow in browser (Basic Auth + app login both required at this point); confirm dashboard, /api/auth/me, logout", "status": "pending" },
         { "id": "8.18", "title": "Verify unauthenticated API returns 401 at the app layer (but /api/health stays 200)", "status": "pending" },
-        { "id": "8.19", "title": "Remove temporary nginx Basic Auth gate from /etc/nginx/sites-available/source.neoud.net; reload nginx; delete /etc/nginx/.htpasswd_temp", "status": "pending" },
-        { "id": "8.20", "title": "Verify final state: visiting https://source.neoud.net shows only the app's LoginPage; curl /api/status returns 401 (no Basic Auth prompt); curl /api/health returns 200", "status": "pending" }
+        { "id": "8.19", "title": "Remove temporary basic_auth { ... } block from source.neoud.net in /root/docker-apps/maybe/Caddyfile; docker exec maybe-caddy-1 caddy reload --config /etc/caddy/Caddyfile (no container restart needed)", "status": "pending" },
+        { "id": "8.20", "title": "Verify final state: visiting https://source.neoud.net shows only the app's LoginPage; curl /api/status returns 401 (no Caddy Basic Auth prompt); curl /api/health returns 200", "status": "pending" }
       ]
     },
     {
@@ -234,14 +234,12 @@
     { "id": "D10", "title": "Admin endpoint for user management (create/disable users from the UI)", "notes": "Until built, use scripts/seed_admin.py via SSH." }
   ],
   "credentialsNeeded": [
-    { "key": "VPS_IP", "usedInPhases": [1, 2, 7], "notes": "Last known 137.184.11.14 — confirm current." },
-    { "key": "VPS_ROOT user + SSH key", "usedInPhases": [2], "notes": "Initial sudo user for bring-up; nesource user is created in Phase 2." },
-    { "key": "VPS OS / version", "usedInPhases": [2], "notes": "Assume Ubuntu 22.04 LTS unless otherwise." },
-    { "key": "PG_USER / PG_PASSWORD / PG_DB / port mapping", "usedInPhases": [2, 3, 11], "notes": "Inside bh-postgres container." },
-    { "key": ".env secret values", "usedInPhases": [3], "notes": "Full list in Phase 3 of DEPLOYMENT_PLAN.md." },
-    { "key": "DNS provider control for neoud.net", "usedInPhases": [1], "notes": "Create A record." },
-    { "key": "Let's Encrypt notice email", "usedInPhases": [6], "notes": "Bounces / expiry notices." },
-    { "key": "Temp gate creds (TEMP_GATE_USER / TEMP_GATE_PASS)", "usedInPhases": [6], "notes": "Removed in Phase 8." },
+    { "key": "VPS_IP", "usedInPhases": [1, 2, 7], "notes": "Confirmed 137.184.11.14 (Ubuntu 24.04.3 LTS, ssh as root via ~/.ssh/id_ed25519). SHARED with money.neoud.net (Maybe Finance install + maybe-caddy-1)." },
+    { "key": "VPS_ROOT user + SSH key", "usedInPhases": [2], "notes": "root via ~/.ssh/id_ed25519 (passphraseless). nesource user created in Phase 2 §2.2." },
+    { "key": "PG_USER / PG_PASSWORD / PG_DB / port mapping", "usedInPhases": [2, 3, 11], "notes": "Inside bh-postgres container. Confirmed: user bh_admin, port 5432 mapped to host." },
+    { "key": ".env secret values", "usedInPhases": [3], "notes": "Source: /Users/neoudhaile/Desktop/bh-pipeline/.env. Copied to VPS with DB_HOST rewritten to 127.0.0.1 + NESOURCE_SECRET_KEY (Fernet) + NESOURCE_MAX_CONCURRENT_RUNS=3 appended." },
+    { "key": "DNS provider control for neoud.net", "usedInPhases": [1], "notes": "Create A record source.neoud.net → 137.184.11.14." },
+    { "key": "Temp gate creds (TEMP_GATE_USER / TEMP_GATE_PASS)", "usedInPhases": [6], "notes": "For Caddy basic_auth { ... } block. Hash generated via docker exec maybe-caddy-1 caddy hash-password. Removed in Phase 8." },
     { "key": "GitHub repo admin", "usedInPhases": [7], "notes": "Actions secrets + deploy key." },
     { "key": "Deploy SSH keypair", "usedInPhases": [7], "notes": "Generated locally; public on VPS, private as VPS_SSH_KEY secret." },
     { "key": "ADMIN_EMAIL / ADMIN_PASSWORD", "usedInPhases": [8], "notes": "First app user." },

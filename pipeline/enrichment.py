@@ -632,7 +632,7 @@ def _step_domain_recovery(lead: dict, enriched: dict, meta: dict) -> float:
         return 0.0
 
     from pipeline.google_search import find_company_website_with_provider
-    url, provider, rejected = find_company_website_with_provider(
+    result = find_company_website_with_provider(
         company=_value(lead, enriched, 'company'),
         address=_value(lead, enriched, 'address'),
         city=_value(lead, enriched, 'city'),
@@ -640,22 +640,22 @@ def _step_domain_recovery(lead: dict, enriched: dict, meta: dict) -> float:
         company_linkedin=_value(lead, enriched, 'company_linkedin'),
         zipcode=_value(lead, enriched, 'zipcode'),
     )
-    if not url:
-        if rejected:
+    if not result.url:
+        if result.rejected:
             summary = ', '.join(
                 f"{item.get('provider')}:{item.get('url')}"
-                for item in rejected[:5]
+                for item in result.rejected[:5]
             )
             meta['domain_recovery'] = {
                 'source': 'domain_recovery',
-                'rejected_candidates': rejected[:10],
+                'rejected_candidates': result.rejected[:10],
             }
             meta['__skip_reason'] = f'No verified website/domain found. Rejected candidates: {summary}'
         else:
             meta['__skip_reason'] = 'No verified website/domain found; no business-domain candidates returned.'
         return 0.0
 
-    recovered_domain = _domain_from_website(url)
+    recovered_domain = _domain_from_website(result.url)
     # Company-identity guard: a recovered domain that carries no distinctive
     # token of the lead company is a wrong-company match — reject it so the
     # lead keeps no website rather than an unrelated one.
@@ -663,7 +663,7 @@ def _step_domain_recovery(lead: dict, enriched: dict, meta: dict) -> float:
         meta.setdefault('__company_match', []).append(_company_match_diag(
             lead_company=_value(lead, enriched, 'company'),
             lead_domain=None,
-            provider=f'domain_recovery:{provider or "unknown"}',
+            provider=f'domain_recovery:{result.provider or "unknown"}',
             returned_company=None,
             returned_domain=recovered_domain,
         ))
@@ -673,12 +673,12 @@ def _step_domain_recovery(lead: dict, enriched: dict, meta: dict) -> float:
         )
         return 0.0
 
-    enriched['website'] = url
-    meta['website'] = {'source': 'domain_recovery', 'provider': provider or 'unknown'}
+    enriched['website'] = result.url
+    meta['website'] = {'source': 'domain_recovery', 'provider': result.provider or 'unknown'}
     meta.setdefault('__company_match', []).append(_company_match_diag(
         lead_company=_value(lead, enriched, 'company'),
         lead_domain=None,
-        provider=f'domain_recovery:{provider or "unknown"}',
+        provider=f'domain_recovery:{result.provider or "unknown"}',
         returned_company=None,
         returned_domain=recovered_domain,
     ))

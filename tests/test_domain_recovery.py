@@ -69,11 +69,12 @@ def test_openmart_returns_verified_canonical_url():
 
     with patch.object(mod, '_openmart_search', return_value=['https://acme-industrial.com/about']), \
          patch.object(mod, '_fetch_page_text', return_value='Acme Industrial serves Downey.'):
-        url, provider, rejected = mod.find_company_website_with_provider('Acme Industrial', city='Downey', state='CA')
+        result = mod.find_company_website_with_provider('Acme Industrial', city='Downey', state='CA')
 
-    assert url == 'https://acme-industrial.com'
-    assert provider == 'openmart'
-    assert rejected == []
+    assert result.url == 'https://acme-industrial.com'
+    assert result.provider == 'openmart'
+    assert result.confidence == 'verified'
+    assert result.rejected == []
 
 
 def test_cse_fallback_returns_verified_canonical_url():
@@ -124,11 +125,12 @@ def test_rejected_candidates_are_returned_for_diagnostics():
          patch.object(mod, '_cse_search', return_value=[]), \
          patch.object(mod, '_guess_domain_candidates', return_value=[]), \
          patch.object(mod, '_fetch_page_text', return_value='nothing relevant here'):
-        url, provider, rejected = mod.find_company_website_with_provider('Acme Industrial', address='123 Main St')
+        result = mod.find_company_website_with_provider('Acme Industrial', address='123 Main St')
 
-    assert url is None
-    assert provider is None
-    assert rejected == [{'provider': 'openmart', 'url': 'https://random-site.com', 'reason': 'verification_failed'}]
+    assert result.url is None
+    assert result.provider is None
+    assert result.confidence == 'none'
+    assert result.rejected == [{'provider': 'openmart', 'url': 'https://random-site.com', 'reason': 'verification_failed'}]
 
 
 def test_city_or_zip_plus_company_token_can_verify_candidate():
@@ -173,10 +175,16 @@ def test_linkedin_alias_and_address_can_verify_acronym_candidate():
 
 def test_step_domain_recovery_sets_website_with_source():
     import pipeline.enrichment as mod
+    import pipeline.google_search as gs
 
     enriched = {}
     meta = {}
-    with patch('pipeline.google_search.find_company_website_with_provider', return_value=('https://acme.com', 'openmart', [])):
+    fake_result = gs.DomainRecoveryResult(
+        url='https://acme.com',
+        provider='openmart',
+        confidence='verified',
+    )
+    with patch('pipeline.google_search.find_company_website_with_provider', return_value=fake_result):
         cost = mod._step_domain_recovery(
             {'company': 'Acme', 'address': '123 Main St', 'city': 'LA', 'state': 'CA'},
             enriched,
@@ -186,3 +194,21 @@ def test_step_domain_recovery_sets_website_with_source():
     assert cost == 0.0
     assert enriched['website'] == 'https://acme.com'
     assert meta['website'] == {'source': 'domain_recovery', 'provider': 'openmart'}
+
+
+def test_find_company_website_returns_domain_recovery_result_dataclass():
+    """find_company_website_with_provider returns a DomainRecoveryResult."""
+    import pipeline.google_search as mod
+
+    with patch.object(mod, '_openmart_search', return_value=[]), \
+         patch.object(mod, '_cse_search', return_value=[]), \
+         patch.object(mod, '_guess_domain_candidates', return_value=[]):
+        result = mod.find_company_website_with_provider('Some Company')
+
+    assert isinstance(result, mod.DomainRecoveryResult)
+    assert result.confidence == 'none'
+    assert result.url is None
+    assert result.provider is None
+    assert result.tentative_url is None
+    assert result.signals == {}
+    assert result.rejected == []

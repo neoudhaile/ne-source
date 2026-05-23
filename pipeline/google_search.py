@@ -14,6 +14,8 @@ import re
 from urllib.parse import unquote, urlparse
 
 import requests
+from dataclasses import dataclass, field
+from typing import Literal
 from dotenv import load_dotenv
 
 from pipeline.config import (
@@ -49,6 +51,24 @@ LINKEDIN_SLUG_STOPWORDS = {
     'inc', 'llc', 'co', 'company', 'corp', 'corporation', 'the', 'and',
     'of', 'ltd', 'limited',
 }
+
+
+@dataclass
+class DomainRecoveryResult:
+    """Outcome of a domain-recovery attempt.
+
+    - ``confidence='verified'`` → ``url`` is the lead's website (use it).
+    - ``confidence='tentative'`` → ``tentative_url`` is a moderate candidate
+        worth a human's review; ``url`` stays ``None`` so downstream treats
+        the lead as no-website.
+    - ``confidence='none'`` → no usable candidate.
+    """
+    url: str | None = None
+    provider: str | None = None
+    confidence: Literal['verified', 'tentative', 'none'] = 'none'
+    tentative_url: str | None = None
+    signals: dict = field(default_factory=dict)
+    rejected: list[dict] = field(default_factory=list)
 
 
 def _root_domain(url: str) -> str:
@@ -363,9 +383,9 @@ def find_company_website_with_provider(
     company_linkedin: str | None = None,
     zipcode: str | None = None,
 ) -> tuple[str | None, str | None, list[dict]]:
-    """Return a verified canonical website URL, provider, and rejected candidates."""
+    """Return a DomainRecoveryResult — verified URL, provider, confidence, signals, rejected candidates."""
     if not company:
-        return None, None, []
+        return DomainRecoveryResult()
 
     sources = [('openmart', _openmart_search)]
     if os.getenv('ORTH_FIND_WEBSITE_PATH', '').strip():
@@ -399,7 +419,12 @@ def find_company_website_with_provider(
                 state=state,
                 zipcode=zipcode,
             ):
-                return canonical, provider, rejected[:20]
+                return DomainRecoveryResult(
+                    url=canonical,
+                    provider=provider,
+                    confidence='verified',
+                    rejected=rejected[:20],
+                )
             rejected.append({'provider': provider, 'url': canonical, 'reason': 'verification_failed'})
 
     for candidate in _guess_domain_candidates(company, company_linkedin=company_linkedin):
@@ -416,10 +441,15 @@ def find_company_website_with_provider(
             state=state,
             zipcode=zipcode,
         ):
-            return canonical, 'domain_guess', rejected[:20]
+            return DomainRecoveryResult(
+                url=canonical,
+                provider='domain_guess',
+                confidence='verified',
+                rejected=rejected[:20],
+            )
         rejected.append({'provider': 'domain_guess', 'url': canonical, 'reason': 'verification_failed'})
 
-    return None, None, rejected[:20]
+    return DomainRecoveryResult(rejected=rejected[:20])
 
 
 def find_company_website(
@@ -430,12 +460,11 @@ def find_company_website(
     company_linkedin: str | None = None,
     zipcode: str | None = None,
 ) -> str | None:
-    url, _provider, _rejected = find_company_website_with_provider(
+    return find_company_website_with_provider(
         company,
         address=address,
         city=city,
         state=state,
         company_linkedin=company_linkedin,
         zipcode=zipcode,
-    )
-    return url
+    ).url

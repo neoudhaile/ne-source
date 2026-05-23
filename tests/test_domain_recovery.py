@@ -235,3 +235,25 @@ def test_collect_candidates_pools_and_dedupes_across_sources():
     assert 'https://other.com' in canonicals
     acme = next(c for c in candidates if c.canonical_url == 'https://acme.com')
     assert acme.provider == 'google_cse'
+
+
+def test_pre_rank_candidates_orders_by_token_then_source_then_rank():
+    """A domain that carries a distinctive token outranks one that doesn't,
+    regardless of search position. Source priority breaks ties."""
+    import pipeline.google_search as mod
+
+    cands = [
+        mod.Candidate(url='https://otherdomain.com', canonical_url='https://otherdomain.com',
+                      provider='google_cse', search_rank=0),
+        mod.Candidate(url='https://acme-corp.com', canonical_url='https://acme-corp.com',
+                      provider='openmart', search_rank=2),
+        mod.Candidate(url='https://acme-corp.com/x', canonical_url='https://acme-corp.com/x',
+                      provider='google_cse', search_rank=3),
+    ]
+    ranked = mod._pre_rank_candidates(cands, distinctive={'acme'})
+
+    assert [c.canonical_url for c in ranked[:2]] == [
+        'https://acme-corp.com/x',
+        'https://acme-corp.com',
+    ]
+    assert ranked[2].canonical_url == 'https://otherdomain.com'

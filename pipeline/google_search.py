@@ -456,6 +456,36 @@ def _collect_candidates(
     return pooled
 
 
+def _domain_carries_token(canonical_url: str, distinctive: set[str]) -> bool:
+    """True if the URL's registrable label contains any distinctive token of
+    length >= 4. Short tokens are skipped — they coincidentally match too
+    often (e.g. "ab" appearing inside unrelated domains)."""
+    domain = _root_domain(canonical_url)
+    label = domain.split('.')[0] if '.' in domain else domain
+    label = ''.join(ch for ch in label.lower() if ch.isalnum())
+    return any(len(tok) >= 4 and tok in label for tok in distinctive)
+
+
+def _pre_rank_candidates(candidates: list[Candidate], distinctive: set[str]) -> list[Candidate]:
+    """Cheap pre-sort before fetching pages. Lower sort key is better.
+
+    Order:
+      1. Candidates whose registrable label carries a distinctive name token.
+      2. Source priority (CSE → Orth → Openmart → guesser).
+      3. Each source's own search rank.
+    """
+    priority = {name: i for i, name in enumerate(_SOURCE_PRIORITY)}
+
+    def key(c: Candidate):
+        return (
+            0 if _domain_carries_token(c.canonical_url, distinctive) else 1,
+            priority.get(c.provider, len(_SOURCE_PRIORITY)),
+            c.search_rank,
+        )
+
+    return sorted(candidates, key=key)
+
+
 def find_company_website_with_provider(
     company: str,
     address: str | None = None,

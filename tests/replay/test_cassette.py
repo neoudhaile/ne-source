@@ -4,6 +4,7 @@ These exercise the cassette mechanics with fake seam functions only — no
 network, no provider APIs.
 """
 import json
+from dataclasses import dataclass, field
 from unittest.mock import MagicMock
 
 import pytest
@@ -16,6 +17,36 @@ from tests.replay.cassette import (
     _json_wrapper,
     cassette,
 )
+
+
+def test_cassette_round_trips_dataclass_return_value(tmp_path):
+    """A seam whose return value is a dataclass survives the JSON round-trip:
+    asdict on record, factory(**dict) on replay."""
+
+    @dataclass
+    class Result:
+        url: str | None = None
+        confidence: str = 'none'
+        extras: list = field(default_factory=list)
+
+    path = tmp_path / 'lead.json'
+
+    def real_fn(company):
+        return Result(url='https://x.com', confidence='verified', extras=['a'])
+
+    rec = Cassette('record', path)
+    wrapped = _json_wrapper(rec, 'seam.fn', real_fn, Result(), result_factory=Result)
+    out = wrapped('Acme')
+    assert isinstance(out, Result) and out.url == 'https://x.com'
+    rec.save()
+
+    rep = Cassette('replay', path)
+    wrapped_replay = _json_wrapper(rep, 'seam.fn', None, Result(), result_factory=Result)
+    out2 = wrapped_replay('Acme')
+    assert isinstance(out2, Result)
+    assert out2.url == 'https://x.com'
+    assert out2.confidence == 'verified'
+    assert out2.extras == ['a']
 
 
 def test_call_key_is_stable_and_ignores_timeout():

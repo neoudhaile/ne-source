@@ -36,6 +36,7 @@ import hashlib
 import json
 import threading
 from contextlib import ExitStack, contextmanager
+from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -109,8 +110,22 @@ class Cassette:
         )
 
 
-def _json_wrapper(cass: Cassette, seam: str, real_fn, empty, replay_transform=None):
-    """Wrap a seam that returns / accepts plain JSON-serializable data."""
+def _json_wrapper(
+    cass: Cassette,
+    seam: str,
+    real_fn,
+    empty,
+    replay_transform=None,
+    *,
+    result_factory=None,
+):
+    """Wrap a seam that returns / accepts JSON-serializable data.
+
+    ``result_factory`` (e.g. a dataclass constructor) makes dataclass returns
+    survive the JSON round-trip: on record the value is serialized via
+    ``asdict``; on replay the recorded dict is reconstructed via
+    ``result_factory(**value)``.
+    """
 
     def wrapper(*args, **kwargs):
         key = _call_key(seam, args, kwargs)
@@ -120,7 +135,10 @@ def _json_wrapper(cass: Cassette, seam: str, real_fn, empty, replay_transform=No
             except Exception as exc:  # record the failure so replay matches it
                 cass.store(key, 'exception', repr(exc))
                 raise
-            cass.store(key, 'result', result)
+            if result_factory is not None and is_dataclass(result):
+                cass.store(key, 'result', asdict(result))
+            else:
+                cass.store(key, 'result', result)
             return result
         entry = cass.lookup(key)
         if entry is None:
@@ -129,6 +147,8 @@ def _json_wrapper(cass: Cassette, seam: str, real_fn, empty, replay_transform=No
         if entry['kind'] == 'exception':
             raise ReplayedError(entry['value'])
         value = copy.deepcopy(entry['value'])
+        if result_factory is not None and isinstance(value, dict):
+            return result_factory(**value)
         return replay_transform(value) if replay_transform else value
 
     return wrapper
@@ -181,24 +201,28 @@ def cassette(mode: str, path):
     import pipeline.google_search as google_search
     import pipeline.openmart as openmart
 
-    # (module, attr, empty-on-miss, replay-transform)
+    # (module, attr, empty-on-miss, replay-transform, result_factory)
     json_seams = [
-        (enrichment, '_provider_get_json', {}, None),
-        (enrichment, '_provider_post_json', {}, None),
-        (enrichment, 'find_place', None, None),
-        (enrichment, 'get_place_details', {}, None),
-        (enrichment, 'scrape_site_pages', [], None),
-        (enrichment, 'scrape_url', {}, None),
-        (openmart, 'enrich_company', {}, None),
-        (fullenrich, 'enrich_person', {}, None),
-        (google_search, 'find_company_website_with_provider', (None, None, []), tuple),
+        (enrichment, '_provider_get_json', {}, None, None),
+        (enrichment, '_provider_post_json', {}, None, None),
+        (enrichment, 'find_place', None, None, None),
+        (enrichment, 'get_place_details', {}, None, None),
+        (enrichment, 'scrape_site_pages', [], None, None),
+        (enrichment, 'scrape_url', {}, None, None),
+        (openmart, 'enrich_company', {}, None, None),
+        (fullenrich, 'enrich_person', {}, None, None),
+        (google_search, 'find_company_website_with_provider',
+         google_search.DomainRecoveryResult(), None, google_search.DomainRecoveryResult),
     ]
 
     with ExitStack() as stack:
-        for module, attr, empty, transform in json_seams:
+        for module, attr, empty, transform, factory in json_seams:
             seam = f'{module.__name__}.{attr}'
             real_fn = getattr(module, attr)
-            wrapper = _json_wrapper(cass, seam, real_fn, empty, transform)
+            wrapper = _json_wrapper(
+                cass, seam, real_fn, empty, transform,
+                result_factory=factory,
+            )
             stack.enter_context(patch.object(module, attr, wrapper))
 
         claude_seam = 'pipeline.enrichment.claude.messages.create'

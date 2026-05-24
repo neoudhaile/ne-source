@@ -58,6 +58,14 @@ def _root_domain(url: str) -> str:
     return domain
 
 
+def _is_short_acronym_domain(url: str) -> bool:
+    """True when the domain's registrable label is a short acronym-like string
+    (<= 4 chars). A single weak token overlap must not verify such a domain —
+    it needs address/location corroboration or a stronger overlap."""
+    label = _root_domain(url).split('.')[0]
+    return 0 < len(label) <= 4
+
+
 def _is_rejected(url: str) -> bool:
     domain = _root_domain(url)
     if not domain:
@@ -335,7 +343,12 @@ def _verify_candidate(
     if len(company_text) <= 3 and overlap < 2:
         return False
 
-    if overlap >= DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP:
+    # A single weak token overlap must not verify a short acronym-like domain.
+    # Such candidates need the stronger overlap or the address/location
+    # corroboration already handled above.
+    if overlap >= DOMAIN_VERIFICATION_MIN_TOKEN_OVERLAP and not (
+        _is_short_acronym_domain(url) and overlap < required_overlap
+    ):
         return True
 
     linkedin = str(company_linkedin or '').strip().lower()

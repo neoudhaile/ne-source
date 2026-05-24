@@ -1,0 +1,733 @@
+{
+  "pipeline.enrichment._provider_get_json:5ef5175a39474779f7a0eb73": {
+    "kind": "result",
+    "value": {
+      "data": {
+        "accept_all": true,
+        "disposable": false,
+        "domain": "teamocti.com",
+        "emails": [
+          {
+            "confidence": 94,
+            "department": "sales",
+            "first_name": "Joe",
+            "last_name": "Olivares",
+            "linkedin": "https://www.linkedin.com/in/joe-olivares-2a091322b",
+            "phone_number": null,
+            "position": "Business Development Director",
+            "position_raw": "Director of Business Development",
+            "seniority": "executive",
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "linkedin.com",
+                "extracted_on": "2025-01-14",
+                "last_seen_on": "2026-04-30",
+                "still_on_page": true,
+                "uri": "https://www.google.com/search?q=site:linkedin.com%20joe%20olivares%20teamocti"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "jolivares@teamocti.com",
+            "verification": {
+              "date": null,
+              "status": null
+            }
+          },
+          {
+            "confidence": 93,
+            "department": "management",
+            "first_name": "Adrian",
+            "last_name": "Martinez",
+            "linkedin": "https://www.linkedin.com/in/adrian-martinez-8a96ab76",
+            "phone_number": null,
+            "position": "Plant Manager",
+            "position_raw": "Office/Plant Manager - CA",
+            "seniority": "senior",
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "peeplookup.com",
+                "extracted_on": "2024-02-26",
+                "last_seen_on": "2024-02-26",
+                "still_on_page": true,
+                "uri": "https://peeplookup.com/email-search"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "amartinez@teamocti.com",
+            "verification": {
+              "date": null,
+              "status": null
+            }
+          },
+          {
+            "confidence": 84,
+            "department": null,
+            "first_name": null,
+            "last_name": null,
+            "linkedin": null,
+            "phone_number": null,
+            "position": null,
+            "position_raw": null,
+            "seniority": null,
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "apps.saws.org",
+                "extracted_on": "2025-03-01",
+                "last_seen_on": "2026-03-17",
+                "still_on_page": true,
+                "uri": "https://apps.saws.org/business_center/procbids/ifb/3828/20-20072%2520bid%2520tab%2520082120.pdf"
+              }
+            ],
+            "twitter": null,
+            "type": "personal",
+            "value": "agragg@teamocti.com",
+            "verification": {
+              "date": null,
+              "status": null
+            }
+          },
+          {
+            "confidence": 77,
+            "department": "support",
+            "first_name": null,
+            "last_name": null,
+            "linkedin": null,
+            "phone_number": null,
+            "position": null,
+            "position_raw": null,
+            "seniority": null,
+            "source_type": "found",
+            "sources": [
+              {
+                "domain": "teamocti.com",
+                "extracted_on": "2022-10-08",
+                "last_seen_on": "2026-03-03",
+                "still_on_page": true,
+                "uri": "https://teamocti.com/privacy-policy"
+              },
+              {
+                "domain": "teamocti.com",
+                "extracted_on": "2021-12-20",
+                "last_seen_on": "2022-03-20",
+                "still_on_page": false,
+                "uri": "https://teamocti.com"
+              },
+              {
+                "domain": "teamocti.com",
+                "extracted_on": "2019-08-28",
+                "last_seen_on": "2022-03-20",
+                "still_on_page": false,
+                "uri": "https://teamocti.com/heat-reduction-steam-room.html"
+              },
+              {
+                "domain": "teamocti.com",
+                "extracted_on": "2019-08-29",
+                "last_seen_on": "2022-03-20",
+                "still_on_page": false,
+                "uri": "https://teamocti.com/portfolio.html"
+              },
+              {
+                "domain": "teamocti.com",
+                "extracted_on": "2022-03-20",
+                "last_seen_on": "2022-03-20",
+                "still_on_page": false,
+                "uri": "https://teamocti.com/pprotected/login.php"
+              },
+              {
+                "domain": "where2goanaheim.com",
+                "extracted_on": "2018-12-02",
+                "last_seen_on": "2019-12-08",
+                "still_on_page": false,
+                "uri": "https://where2goanaheim.com/places/82297-orange-county-thermal-industries-inc"
+              }
+            ],
+            "twitter": null,
+            "type": "generic",
+            "value": "info@teamocti.com",
+            "verification": {
+              "date": null,
+              "status": null
+            }
+          }
+        ],
+        "linked_domains": [],
+        "organization": "Orange County Thermal Industries",
+        "pattern": "{f}{last}",
+        "webmail": false
+      },
+      "meta": {
+        "limit": 5,
+        "offset": 0,
+        "params": {
+          "company": null,
+          "department": null,
+          "domain": "teamocti.com",
+          "seniority": null,
+          "type": null
+        },
+        "results": 4
+      }
+    }
+  },
+  "pipeline.enrichment._provider_post_json:0a973f6a86e15bf262f6c974": {
+    "kind": "result",
+    "value": {
+      "person": {
+        "departments": [],
+        "email": null,
+        "email_domain_catchall": false,
+        "email_status": null,
+        "employment_history": [
+          {
+            "_id": "6a0fb0c5adc780001401345e",
+            "created_at": null,
+            "current": true,
+            "degree": null,
+            "description": null,
+            "emails": null,
+            "end_date": null,
+            "grade_level": null,
+            "id": "6a0fb0c5adc780001401345e",
+            "key": "6a0fb0c5adc780001401345e",
+            "kind": null,
+            "major": null,
+            "org_matched_by_name": null,
+            "organization_id": "54a1de8c7468694f8fc6b215",
+            "organization_name": "Orange County Thermal Industries Inc.",
+            "raw_address": null,
+            "start_date": null,
+            "title": null,
+            "updated_at": null
+          }
+        ],
+        "extrapolated_email_confidence": null,
+        "facebook_url": null,
+        "first_name": null,
+        "functions": [],
+        "github_url": null,
+        "headline": null,
+        "id": "6a0fb0c5adc780001401345d",
+        "intent_strength": null,
+        "last_name": null,
+        "linkedin_url": null,
+        "name": "",
+        "organization": {
+          "alexa_ranking": null,
+          "angellist_url": null,
+          "annual_revenue": 4903000,
+          "annual_revenue_printed": "4.9M",
+          "city": "Orange",
+          "country": "United States",
+          "crunchbase_url": null,
+          "current_technologies": [
+            {
+              "category": "Load Balancers",
+              "name": "Apache",
+              "uid": "apache"
+            },
+            {
+              "category": "Hosting",
+              "name": "GoDaddy Hosting",
+              "uid": "godaddy_hosting"
+            },
+            {
+              "category": "Analytics and Tracking",
+              "name": "Google Analytics",
+              "uid": "google_analytics"
+            },
+            {
+              "category": "Fonts",
+              "name": "Google Font API",
+              "uid": "google_font_api"
+            },
+            {
+              "category": "Tag Management",
+              "name": "Google Tag Manager",
+              "uid": "google_tag_manager"
+            },
+            {
+              "category": "Analytics and Tracking",
+              "name": "Leadfeeder",
+              "uid": "leadfeeder"
+            },
+            {
+              "category": "Advertising Networks",
+              "name": "Linkedin Marketing Solutions",
+              "uid": "linkedin_display_ads__formerly_bizo"
+            },
+            {
+              "category": "Other",
+              "name": "Mobile Friendly",
+              "uid": "mobile_friendly"
+            },
+            {
+              "category": "CMS",
+              "name": "NetSuite",
+              "uid": "netsuite"
+            },
+            {
+              "category": "Email Providers",
+              "name": "Outlook",
+              "uid": "outlook"
+            },
+            {
+              "category": "Other",
+              "name": "Remote",
+              "uid": "remote"
+            },
+            {
+              "category": "Customer Relationship Management",
+              "name": "Salesforce",
+              "uid": "salesforce"
+            },
+            {
+              "category": "Chats",
+              "name": "Slack",
+              "uid": "slack"
+            },
+            {
+              "category": "Fonts",
+              "name": "Typekit",
+              "uid": "typekit"
+            },
+            {
+              "category": "Analytics and Tracking",
+              "name": "Webtraxs",
+              "uid": "webtraxs"
+            },
+            {
+              "category": "CMS",
+              "name": "WordPress.org",
+              "uid": "wordpress_org"
+            }
+          ],
+          "estimated_num_employees": 30,
+          "facebook_url": "https://facebook.com/pages/Orange-County-Thermal-Industries-Inc/218089831695955",
+          "founded_year": 2010,
+          "funding_events": [],
+          "id": "54a1de8c7468694f8fc6b215",
+          "industries": [
+            "wholesale"
+          ],
+          "industry": "wholesale",
+          "industry_tag_hash": {
+            "wholesale": "5567d01e73696457ee100000"
+          },
+          "industry_tag_id": "5567d01e73696457ee100000",
+          "keywords": [
+            "soft & hard enclosures",
+            "acoustic insulation",
+            "heat shields",
+            "removable reusable exhaust thermal blankets",
+            "thermal insulation",
+            "foil wraps",
+            "high-temperature insulation",
+            "racing",
+            "exhaust piping insulation",
+            "iso 9001 certified",
+            "thermal management",
+            "heat shield insulation",
+            "heat shielding for racing",
+            "waterproof metal shields",
+            "fleet vehicle insulation",
+            "sound insulation blankets",
+            "mining insulation",
+            "industrial heat protection",
+            "off-road construction equipment insulation",
+            "aerospace & aircraft",
+            "cylinder engine thermal blankets",
+            "marine & offshore",
+            "aerospace insulation",
+            "mining",
+            "b2b",
+            "insulation blankets",
+            "sound attenuation solutions",
+            "engine insulation blankets",
+            "power generation",
+            "noise reduction blankets",
+            "marine insulation",
+            "ul listed materials",
+            "industrial heat shields",
+            "fire-resistant insulation",
+            "industrial insulation solutions",
+            "high temperature insulation",
+            "metal encapsulated shields",
+            "power generation insulation",
+            "thermal blankets for exhaust",
+            "removable insulation blankets",
+            "custom design insulation",
+            "industrial heat and sound solutions",
+            "fireproof insulation blankets",
+            "custom engineered insulation",
+            "foil heat shields",
+            "water pump station insulation",
+            "refuse truck insulation",
+            "fleet and commercial vehicles",
+            "sound attenuation",
+            "insulation covers",
+            "removable insulation covers",
+            "heat protection solutions",
+            "metal shielding",
+            "thermal and acoustic solutions",
+            "oil & gas",
+            "custom insulation blankets",
+            "steam room insulation",
+            "hybrid thermal blankets",
+            "coating, engraving, heat treating, and allied activities",
+            "oil & gas insulation",
+            "operational efficiency",
+            "dpf insulation",
+            "services",
+            "manufacturing",
+            "distribution",
+            "construction",
+            "automotive",
+            "oil & energy",
+            "mechanical or industrial engineering"
+          ],
+          "languages": [
+            "English"
+          ],
+          "latest_funding_round_date": null,
+          "latest_funding_stage": null,
+          "linkedin_uid": "3040713",
+          "linkedin_url": "http://www.linkedin.com/company/orange-county-thermal-industries-inc-",
+          "logo_url": "https://zenprospect-production.s3.amazonaws.com/uploads/pictures/687c7de8c5b6f50001b79a86/picture",
+          "naics_codes": [
+            "33281"
+          ],
+          "name": "Orange County Thermal Industries, Inc.",
+          "num_suborganizations": 0,
+          "org_chart_removed": null,
+          "org_chart_root_people_ids": [],
+          "org_chart_sector": null,
+          "org_chart_show_department_filter": null,
+          "organization_headcount_six_month_growth": 0,
+          "organization_headcount_twelve_month_growth": 0,
+          "organization_headcount_twenty_four_month_growth": -0.1739130434782609,
+          "organization_revenue": 4903000,
+          "organization_revenue_printed": "4.9M",
+          "owned_by_organization_id": null,
+          "phone": "+1 714-279-9416",
+          "postal_code": "92865-4314",
+          "primary_domain": "teamocti.com",
+          "primary_phone": {
+            "number": "+1 714-279-9416",
+            "sanitized_number": "+17142799416",
+            "source": "Account"
+          },
+          "publicly_traded_exchange": null,
+          "publicly_traded_symbol": null,
+          "raw_address": "1940 N Glassell St, Orange, California 92865, US",
+          "retail_location_count": 0,
+          "sanitized_phone": "+17142799416",
+          "secondary_industries": [],
+          "short_description": "Orange County Thermal Industries, Inc. (OCTI) is a privately held company founded in 2010, specializing in custom thermal insulation and sound attenuation solutions for industrial applications. Based in Anaheim, California, with an additional manufacturing facility in Universal City, Texas, OCTI serves a diverse clientele, including small businesses and Fortune 500 companies across the United States and internationally.\n\nThe company designs, engineers, manufactures, and installs a variety of products, such as removable thermal insulation blankets, heat shield insulation, and sound attenuation blankets. These solutions are tailored for demanding environments in industries like power generation, mining, and heavy equipment. OCTI emphasizes eco-friendly manufacturing practices, rapid lead times, and quality, holding ISO 9001 certification and UL labeling on most materials. With a focus on innovation and customer service, OCTI is recognized as a leading supplier of custom insulation solutions.",
+          "sic_codes": [
+            "3999"
+          ],
+          "snippets_loaded": true,
+          "state": "California",
+          "street_address": "1940 N Glassell St",
+          "suborganizations": [],
+          "technology_names": [
+            "Apache",
+            "GoDaddy Hosting",
+            "Google Analytics",
+            "Google Font API",
+            "Google Tag Manager",
+            "Leadfeeder",
+            "Linkedin Marketing Solutions",
+            "Mobile Friendly",
+            "NetSuite",
+            "Outlook",
+            "Remote",
+            "Salesforce",
+            "Slack",
+            "Typekit",
+            "Webtraxs",
+            "WordPress.org"
+          ],
+          "total_funding": null,
+          "total_funding_printed": null,
+          "twitter_url": "https://twitter.com/OCTI_Thermal",
+          "website_url": "http://www.teamocti.com"
+        },
+        "organization_id": "54a1de8c7468694f8fc6b215",
+        "personal_emails": [],
+        "photo_url": null,
+        "revealed_for_current_team": true,
+        "seniority": null,
+        "show_intent": false,
+        "subdepartments": [],
+        "title": null,
+        "twitter_url": null
+      },
+      "request_id": -7465422536605289000
+    }
+  },
+  "pipeline.enrichment._provider_post_json:7561bf69b14583eb9643aef7": {
+    "kind": "result",
+    "value": {
+      "company": "Orange County Thermal Industries Inc.",
+      "cost_cents": 30,
+      "domain": "teamocti.com",
+      "email": "jolivares@teamocti.com",
+      "linkedin_url": "https://www.linkedin.com/in/joe-olivares-2a091322b",
+      "location": "Orange, California",
+      "name": "Joe Olivares",
+      "phone": "+17147884678"
+    }
+  },
+  "pipeline.enrichment.claude.messages.create:b7974cffbd62fc47ed58a149": {
+    "kind": "claude",
+    "value": {
+      "input_tokens": 11220,
+      "output_tokens": 320,
+      "text": "```json\n{\n  \"owner_name\": null,\n  \"owner_email\": null,\n  \"owner_phone\": null,\n  \"owner_linkedin\": null,\n  \"company_email\": null,\n  \"company_phone\": null,\n  \"services_offered\": [\n    \"Custom thermal insulation blankets\",\n    \"Foil heat shields\",\n    \"Metal shielding\",\n    \"Sound insulation blankets\",\n    \"Acoustic attenuation solutions\",\n    \"Removable insulation covers\",\n    \"Heat reduction products\",\n    \"Thermal management solutions\"\n  ],\n  \"year_established\": null,\n  \"company_description\": \"Orange County Thermal Industries, Inc. (Team OCTI) provides custom thermal insulation and acoustic attenuation solutions for industrial equipment across multiple industries including oil & gas, mining, power generation, aerospace & aircraft, marine & offshore, fleet and commercial vehicles, racing, and data centers. The company specializes in engineered-fit removable thermal insulation blankets, foil heat shields, and metal shielding products with standard lead times of 10-15 business days.\",\n  \"certifications\": [\n    \"UL 2200\",\n    \"UL 723\"\n  ],\n  \"facebook_url\": null,\n  \"yelp_url\": null,\n  \"employee_count\": null\n}\n```"
+    }
+  },
+  "pipeline.enrichment.find_place:d3d0b8d341aa6cd33b47b005": {
+    "kind": "result",
+    "value": {
+      "businessStatus": "OPERATIONAL",
+      "displayName": {
+        "languageCode": "en",
+        "text": "Orange County Thermal Industries Inc."
+      },
+      "formattedAddress": "1940 N Glassell St, Orange, CA 92865, USA",
+      "googleMapsUri": "https://maps.google.com/?cid=14445091902350739913&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+      "id": "ChIJ61BLaxzX3IARycl8Q41Gd8g",
+      "location": {
+        "latitude": 33.819763699999996,
+        "longitude": -117.85357939999999
+      },
+      "nationalPhoneNumber": "(714) 279-9416",
+      "primaryTypeDisplayName": {
+        "languageCode": "en-US",
+        "text": "Manufacturer"
+      },
+      "rating": 5,
+      "userRatingCount": 5,
+      "websiteUri": "https://teamocti.com/"
+    }
+  },
+  "pipeline.enrichment.get_place_details:4a21bf0f4802ff7503f5be1d": {
+    "kind": "exception",
+    "value": "HTTPError('400 Client Error: Bad Request for url: https://places.googleapis.com/v1/places/BENCH_CI_orange-county-thermal-industries-inc')"
+  },
+  "pipeline.enrichment.scrape_site_pages:2ffd453873b1f56f7eefcf3b": {
+    "kind": "result",
+    "value": [
+      {
+        "fallback_reason": null,
+        "markdown": "Custom Thermal Insulation Solutions | Team OCTI \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Discover the difference with\ntop-grade thermal & acoustic insulation solutions \n\n Quality That Exceeds Expectations, Every Time\n\n Learn more about our \nindustrial insulation process \n\n We Provide Custom, Quality Insulation Products That Meet Your Standards \n\n At Orange County Thermal Industries, we provide custom thermal insulation and sound attenuation solutions to customers across a wide range of industries. High quality products and exceptional customer service are the framework for everything we do. We are sure that we can not only meet customer expectations but exceed them every time.\n\n High Temperature Thermal Insulation Solutions \n As a leading provider in custom thermal insulation solutions, we can meet the needs of any insulation issue.\n\n See more about removable insulation blankets \n\n See more about heat shield insulation \n\n See more about metal shielding \n\n Sound Insulation Solutions \n Having sound control issues? Improve the acoustic performance of your industrial equipment through the installation of one of our products.\n\n See more about removable insulation blankets for sound attenuation \n\n A Leader in Operational Quality, Efficiency and Lead Times \n\n Our process for efficiency has been perfected over the years. Our focus on providing first-rate high temperature insulation and sound attenuation products for industrial equipment have gained us a reliable name in the industry.\n\n Through our core values of top-notch quality, unprecedented customer service, continuous improvement in products & processes, and leading with a competitive edge we have set a new standard for industrial insulation solution services. No challenge is too great for us to tackle.\n\n Our Process \n\n About Us \n\n Explore Our Latest Resources & News \n\n From need-to-know info to project highlights, we have a variety of helpful materials to give you insights on our removable insulation and other industrial insulation services. Check out the latest and greatest blogs, case studies, news, and more.\n\n All Resources \n\n All News \n\n Why Welding Blankets are Essential for Thermal Safety in Industry \n\n Blogs \n\n More \n\n Industrial Insulation Solutions for Power Generation \n\n Brochures \n\n More \n\n Top Aerospace Thermal Management Challenges & Solutions \n\n Blogs \n\n More \n\n The Benefits of Different Thermal Insulation Types \n\n Blogs \n\n More \n\n Sound Insulation for Power Generation \n\n Blogs \n\n More \n\n Freeze Protection for Backflow Preventers at NEISD \n\n Case Studies \n\n More \n\n Custom Fit Hybrid Thermal Insulation Blankets for Cylinder Engines\u00a0 \n\n Case Studies \n\n More \n\n Team OCTI works with L.A. Metro \n\n News \n\n More \n\n Thermal Insulation Blankets for Exhaust Piping and Silencers \n\n Case Studies \n\n More \n\n Team OCTI at PowerGen 2022 \n\n News \n\n More \n\n Importance of Heat Insulation in Racing \n\n Blogs \n\n More \n\n Orange County Thermal Industries Launches a New Look \n\n News \n\n More \n\n Reduced Costs with Reduced Energy Loss \n\n Blogs \n\n More \n\n Thermal Insulation Blankets to Improve Turbine Performance \n\n Case Studies \n\n More \n\n Farewell to 2021, Hello 2022 \n\n Blogs \n\n More \n\n Heat Protection in Steam Room at USC \n\n Case Studies \n\n More \n\n DPF Insulation at Verizon \n\n Case Studies \n\n More \n\n Heat Insulation of Water Pump Station \n\n Case Studies \n\n More \n\n What Our Clients Are Saying \n\n \u201cOrange County Thermal listened to the suggestions of our technicians. The final design provided us with thermal blankets that were durable and included many access points for testing and repairs.\u00a0We have since decided to replace all backflow protective covers district-wide with this amazing product.\u00a0\u201c\n\n Nicholas K.\nNEISD Facilities \n\n Join Team OCTI \n\n We love what we do and the people we work with. Become a part of the team leading in thermal insulation applications and solutions.\n\n Join Team OCTI \n\n Industries We Serve \n\n We take pride in our top-notch teamwork to provide only the highest quality of thermal insulation blankets, heat shields and other products. Explore the services we provide for your industry and some project highlights showcasing our solutions.\n\n Learn more about thermal insulation material for power generation \n\n Learn more about industrial insulation for oil and gas \n\n Explore marine insulation solutions \n\n See high temperature thermal insulation for fleet and commercial vehicles \n\n Learn more about high temperature thermal insulation for mining \n\n Explore heat shielding materials for racing \n\n Let Us Help You with Your Industrial Insulation Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "Custom Thermal Insulation Solutions | Team OCTI"
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Industrial Thermal Management Solutions Guide | Team OCTI \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Home > The Definitive Guide to Thermal Management Solutions\n\n Contact Us \n\n Request a Quote \n\n The Definitive Guide to Thermal Management Solutions \n\n Thermal Management Solutions in Various Industries \n Materials to Achieve Thermal Management Solutions \n Thermal Management Solutions From OCTI \n\n Thermal management is an engineering discipline that involves the cooling or heating of structures and systems. In nature, examples of thermal management include humans and other mammals with sweat glands that regulate evaporative temperature. Thermal management for industrial applications involves advanced technologies that dissipate or retain heat where necessary. This can include keeping a system at the proper temperature for accurate functionality or protecting a system from extreme external temperatures.\n\n At Orange County Thermal Industries (OCTI) , we provide high-quality custom thermal and acoustic insulation products for a broad range of industries. Our specialized materials can meet the challenges of any insulation issue, and we strive to deliver service that exceeds our customers\u2019 expectations.\n\n This guide will cover the common types of thermal management in various industries and our specific solutions, which include fire blankets, closed-cell foam, heat shields, and thermal blankets.\n\n Thermal Management Solutions in Various Industries \n Materials to Achieve Thermal Management Solutions \n Thermal Management Solutions From OCTI \n\n Thermal Management Solutions in Various Industries \n Thermal management systems are crucial in a wide variety of industries, including aerospace, defense, and data centers.\n\n Aerospace \n\n The most common types of thermal management systems in the aerospace sector include:\n\n Convective heat transfer systems, added to the device (i.e., fins) or manufactured directly into the system \n Forced ventilation systems, using ducted high-speed airflow or axial fans \n Vapor cycle systems, using refrigerants \n Liquid cooling/heating systems \n Thermoelectric devices \n\n Conductive heat sinks can be used in some large-scale or stationary applications. However, they are typically not used in aviation or aerospace vehicles due to the heat sink\u2019s relative size, weight, and inefficiency.\n\n Defense \n Depending on the intended use, size, and carrying capacity of military vehicles, they may employ heavier or larger thermal management systems. For example, a 90,000-ton aircraft carrier that does not have size or weight restrictions would benefit from a heavier thermal management approach. However, directed energy weapons, mobile launchers, portable weapon systems, and other weight-sensitive or size-constrained military applications require thermal management approaches similar to those for aerospace and aviation applications.\n\n Designers of thermal management systems must consider the following key factors when determining the best approach for a specific military application:\n\n Durability \n Efficiency \n Overall dimensions \n Weight \n Zero or high-gravity functionality \n\n Data Centers \n It is imperative to regulate the temperatures at a data center to ensure the proper protection and transmission of critical information. These methods are commonly used to achieve data center cooling:\n\n Venting hot air outdoors while bringing outside air inside, cooling that air and circulating it throughout the facility \n Recycling internal air and cooling it through a hot and cold aisle design, maximizing cooling efficiency \n Venting hot air outdoors and then drawing pre-chilled air from outside to cool down the facility. Known as free cooling, this approach only works for facilities located in colder climates. \n Heating or cooling a facility to the highest recommended temperature and replacing the equipment whenever it fails. This close-coupled cooling method can be less expensive, as many cooling methods cost more than average equipment replacement costs. \n\n Materials to Achieve Thermal Management Solutions \n At OCTI, we offer the following thermal management solutions to fulfill the needs of a wide variety of applications.\n\n Thermal Blankets \n\n Thermal Blankets \n OCTI is a leading supplier of custom-designed and engineered removable thermal insulation blankets and covers. We utilize cutting-edge technology and the best materials to create the perfect fit for our customers\u2019 heat reduction requirements in even the most demanding applications.\n\n Our experienced team has the equipment, knowledge, and expertise to produce custom high-quality thermal insulation blanket solutions, such as:\n\n Heat insulation for exhaust pipes \n Rigid metal coverings \n Soft thermal blankets \n Turbine insulation \n\n Learn More \n\n Heat Shields \n\n Heat Shields \n One of the biggest concerns of management personnel and drivers in the trucking industry is the immense amount of heat generated from the engine, creating a potential hazard as the heat radiates up into the cab of the vehicle. \n\n OCTI has designed a high-performance heat shield that can easily fit on the underside of the truck\u2019s cab, deflecting heat away from the driver to create a safer and more comfortable driving experience. Our knowledgeable team has also deployed heat shields in off-road construction equipment with strict space constraints and driver shielding for commercial buses.\n\n Learn More \n\n Metal Shielding \n\n Metal Shielding \n OCTI has developed innovative metal shielding that encapsulates insulation material in a rigid, removable metal covering. This product is ideal for reducing the risk of water damage and can withstand direct flame heat. Our metal shielding features welded seams, eliminating the hazard of sharp edges that may injure workers.\n\n With a broad range of uses, our metal shielding has had a significant adoption rate for:\n\n Bus systems \n Off-road construction equipment \n Refuse trucking \n\n Learn More \n\n Thermal Management Solutions From OCTI \n At Orange Country Thermal Industries , we design, engineer, and manufacture rigid and soft insulated thermal blankets and coverings for heat and sound attenuation applications, concentrating on these demanding markets: \n\n Heavy equipment \n Mining \n Power generation \n Refuse trucks \n Stationary exhaust systems \n\n OCTI is proud to offer the best turnaround time in the industry, with a standard lead time of 10 to 15 business days. Our entire team has the necessary expertise to stand by our commitment to completing your project on time and within budget.\n\n Contact us today to learn more about our comprehensive range of thermal management solutions.\n\n Contact Us \n\n Let Us Help You with Your Industrial Insulation Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "Industrial Thermal Management Solutions Guide | Team OCTI"
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/definitive-guide-thermal-management-solutions/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Removable Insulation Blankets | Orange County Thermal Industries \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Home > Heat Insulation Blankets\n\n Contact Us \n\n Request a Quote \n\n Engineered-Fit Removable Thermal Insulation Blankets for Heat Reduction \n\n OCTI is a leading provider of custom engineered and designed removable thermal insulation blankets and covers. We use state-of-the-art technology to allow us to marry the best material with the perfect fit to handle the demanding applications our customers require. From soft blankets to rigid metal coverings, we have the ability to produce a high-quality and custom industrial insulation blankets solution for any specialized need.\n\n Whether you need heat insulation for exhaust pipe, turbine insulation or other application, we will manufacture the perfect thermal insulation blanket solution that meets your specifications.\n\n Our standard lead time is 10 to 15 business days. We are proud to offer the best turn-around time in the industry, and we stand by our commitment to our customers to ship on time. OCTI is the expertise you need to ensure your project is done on-time and on-budget.\n\n Why Custom Designed Thermal Insulation Blankets \n\n Perfect fit, every time \n\n Flexibility\u00a0to insulate any configuration \n\n Review product\u00a0prior to production with advanced 3D technology \n\n Best material choice\u00a0for the application need \n\n Collaborate\u00a0with engineering and design team to meet exacting criteria \n\n Limitless options\u00a0for material and insulating capabilities \n\n Learn More About Our Standards in Quality \n\n The Importance of Using Removable Insulation Blankets \n\n Industrial thermal insulation blankets have become increasingly more important in the last 10 years. With advances in exhaust systems along with a more focused approach to job safety, the need for custom insulation jackets has never been greater.\n\n WORKPLACE SAFETY \n\n Worker safety is the most important component for any employer. Ensuring that exposed piping or exhaust systems where people actively work are covered to prevent burns is critical. Our thermal exhaust insulation blankets meet OSHA standards and requirements for worker safety. Our industrial insulation blankets are removable so when the system is secured, they can be removed for maintenance and replaced when the system is energized.\n\n REDUCTION IN EMISSIONS \n\n On many modern engines, the exhaust systems play a critical role in operating efficiency. Using removable insulation blankets to heat exhaust gasses allows for engines to run more efficiently and burn cleaner leading to lower emissions. Industrial insulation blankets can also increase the life of the engine by burning more carbon in the exhaust chamber which creates less build up.\n\n Thermal Blankets Applications\n\n Thermal Blankets Applications\n\n Thermal Blankets Applications\n\n Thermal Blankets Applications\n\n Thermal Blankets Applications\n\n Industrial Insulation Blanket Applications \n\n Thermal insulation blankets and covers are commonly used for:\n\n Power generator exhaust piping \n\n Engine exhaust silencers \n\n Diesel particulate filters (DPF) \n\n Engine turbo units and cylinder covers \n\n Marine exhaust and engine room exposed piping \n\n Refuse truck exhaust systems \n\n Semi-truck under cab to prevent heat from affecting operators \n\n City buses to increase A/C performance and fire protection \n\n Industries That Use Thermal Insulation Blankets \n\n We take pride in our top-notch teamwork to provide only the highest quality thermal insulation blankets and covers. Explore the services we provide for your industry and some project highlights showcasing our industrial insulation solutions.\n\n Power Gen \n\n Oil & Gas \n\n Marine & Offshore \n\n Fleet and Commercial Vehicles \n\n Mining \n\n Racing \n\n Related Industry Resources & News \n\n Why Welding Blankets are Essential for Thermal Safety in Industry \n\n Blogs \n\n More \n\n Industrial Insulation Solutions for Power Generation \n\n Brochures \n\n More \n\n Top Aerospace Thermal Management Challenges & Solutions \n\n Blogs \n\n More \n\n The Benefits of Different Thermal Insulation Types \n\n Blogs \n\n More \n\n Sound Insulation for Power Generation \n\n Blogs \n\n More \n\n Freeze Protection for Backflow Preventers at NEISD \n\n Case Studies \n\n More \n\n Let Us Help You with Your Thermal Insulation Blanket Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "Removable Insulation Blankets | Orange County Thermal Industries"
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/heat-insulation-blankets/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Heat Shield Insulation | Orange County Thermal Industries \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Home > Foil Heat Shields\n\n Contact Us \n\n Request a Quote \n\n Foil Heat Shields for Robust Heat Reduction Needs \n\n As powerful as thermal blankets can be in reducing heat transference, sometimes what\u2019s called for is a different solution. If you need something more robust to shield your heat source to protect personnel or equipment, a heat shield may be the perfect solution. OCTI has deployed heat shields in a variety of applications, including under cab heat protection, off-road construction equipment with space constraints, and driver shielding on buses. \u00a0\u00a0\u00a0\n\n One of the biggest hazards and concerns of drivers and management in the trucking industry is the amount of heat generated by the engine radiating up into the cab. OCTI has designed a heat shield that easily fits on the underside of the cab, deflecting the heat away from the driver. Contact us today to learn how heat shields can solve your thermal insulation concerns.\n\n Benefits of our Customized Design and Engineering \n\n Customized fit for the make and model of your semi-truck \n\n Made with tough, resistant materials for long lasting protection \n\n 3D modeling for easy changes during design phase to ensure correct fit \n\n Wide range of thickness options for perfect application \n\n Removable protection for easy maintenance \n\n Access to engineers for field work and onsite support \n\n Installation team that works with field personnel to install your blankets \n\n Learn More About Our Standards in Quality \n\n The Importance of Using Foil Heat Shields \n\n There are many instances when a heat shield is the optimal choice to install rather than a traditional blanket. Let our experienced design and engineering teams recommend the right heat shield to meet your needs.\u00a0\n\n SAFETY \n\n Thermal insulation coverings, whether they are soft blankets or metal encapsulated rigid coverings, protect people and equipment. The temperatures in a typical mobile crane cab can reach temperatures in excess of 140 degrees. With our heat shields in place, we can reduce temperatures the operator experiences to below 100 degrees. This creates a much more comfortable environment for the operator. \u00a0\u00a0\n\n Protecting Sensitive Equipment \n\n It is impractical to wrap your sensors and gauges in a thermal wrap. You would not be able to read the gauges, nor would your sensors work accurately. Instead, you can protect them with a heat shield that would deflect the heat being generated away from sensitive instruments and material.\u00a0\n\n Metal Shielding High Temp Applications\n\n Metal Shielding High Temp Applications\n\n Metal Shielding High Temp Applications\n\n Metal Shielding High Temp Applications\n\n Foil Heat Shield Applications \n\n Heat Shields are commonly used for:\n\n Power Generator Enclosures \n\n Engine Exhaust Piping \n\n Diesel Exhaust Silencers \n\n Oil and Gas Pumping Skids on Exposed Piping \n\n Marine Exhaust and Engine Room Exposed Piping \n\n Refuse Truck Exhaust Systems \n\n Semi-truck Under Cab to Prevent Heat from Affecting Operators. \n\n Exposed Piping in Mechanical Rooms for Personnel Safety \n\n Industries We Serve \n\n We take pride in our top-notch teamwork to provide only the highest quality of products. Explore the services we provide for your industry and some project highlights showcasing our solutions.\n\n Power Gen \n\n Oil & Gas \n\n Marine & Offshore \n\n Fleet and Commercial Vehicles \n\n Mining \n\n Racing \n\n Related Industry Resources & News \n\n Why Welding Blankets are Essential for Thermal Safety in Industry \n\n Blogs \n\n More \n\n Industrial Insulation Solutions for Power Generation \n\n Brochures \n\n More \n\n Top Aerospace Thermal Management Challenges & Solutions \n\n Blogs \n\n More \n\n The Benefits of Different Thermal Insulation Types \n\n Blogs \n\n More \n\n Sound Insulation for Power Generation \n\n Blogs \n\n More \n\n Freeze Protection for Backflow Preventers at NEISD \n\n Case Studies \n\n More \n\n Let Us Help You with Your Heat Shield Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "Heat Shield Insulation | Orange County Thermal Industries"
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/heat-shields/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Permanent Metal Shielding | Orange County Thermal Industries \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Home > Metal Shielding\n\n Contact Us \n\n Request a Quote \n\n Engineered-Fit Metal Shielding for Durable and Convenient Heat Reduction \n\n Gaining traction across all industries as a preferred heat reduction material is OCTI\u2019s newest product, Metal Shielding. Our metal shields are rigid metal that encapsulates the insulation material, great for eliminating the possibility of water damage. With removable coverings that can withstand direct flame heat, these shields are much more durable than pliable thermal blankets. \u00a0\n\n Our unique manufacturing technique allows for the seams to be welded, eliminating the hazard of sharp edges that can injure personnel. With a wide range of uses, we have seen a significant adoption rate for bus systems, off-road construction equipment and refuse trucking in particular. \u00a0\n\n OCTI\u2019s standard lead time is 10 to 15 business days. This turnaround time is the best in the industry, and we stand by our commitment to our customers to ship on time. Want to learn more? Contact us today.\n\n Benefits of our Customized Design and Engineering \n\n Customer inclusion in every step of the way \n\n 3D modeling allows for changes during design phase to ensure correct fit and eliminate guesswork on look of product \n\n Highest level of durability with metal encapsulated insulation \n\n Dedicated designer assigned throughout life of project \n\n Access to engineers for field work and onsite support \n\n Knowledgeable installation team to work with your field personnel to install your heating solution \n\n Learn More About Our Standards in Quality \n\n The Importance of Using Metal Shielding \n\n Insulation blankets are used in so many industries and applications you would not be able to name them all. Our line of metal encapsulated coverings can be deployed in the most extreme conditions.\u00a0 \u00a0\n\n SAFETY \n\n Refuse (Garbage) trucks carry some unpleasant material and operate in horrible conditions. Our metal shielding is durable enough to be installed on the exhaust of many of these trucks. Cleaning as much as possible is critical with refuse trucks. Our metal shielding allows for the trucks to conveniently be power washed, something not possible with soft blankets.\u00a0\n\n Better Heat Reduction & Lower Emissions \n\n Lower emission requirements by state and local governments have resulted in the addition of Silencers and DPF\u2019s to be used on engine exhaust systems. To meet emission requirements, the exhaust gasses must maintain elevated temperatures for the equipment to operate effectively. Covering these components and adjacent piping allows for exhaust temps to maintain levels above 1800 degrees allowing for equipment to burn carbon emissions rather than expel them.\n\n Metal Shielding High Temp Applications\n\n Metal Shielding High Temp Applications\n\n Metal Shielding High Temp Applications\n\n Metal Shielding High Temp Applications\n\n High Temperature Insulation Applications \n\n Metal Shielding is commonly used for:\n\n Power Generator Exhaust Piping \n\n Engine Exhaust Silencers \n\n Diesel Particulate Filters (DPF) \n\n Engine Turbo Units and Cylinder Covers \n\n Marine Exhaust and Engine Room Exposed Piping \n\n Refuse Truck Exhaust Systems \n\n Passenger Buses Exhaust Piping \n\n Industries We Serve \n\n We take pride in our top-notch teamwork to provide only the highest quality of products. Explore the services we provide for your industry and some project highlights showcasing our solutions.\n\n Power Gen \n\n Oil & Gas \n\n Marine & Offshore \n\n Fleet and Commercial Vehicles \n\n Mining \n\n Racing \n\n Related Industry Resources & News \n\n Why Welding Blankets are Essential for Thermal Safety in Industry \n\n Blogs \n\n More \n\n Industrial Insulation Solutions for Power Generation \n\n Brochures \n\n More \n\n Top Aerospace Thermal Management Challenges & Solutions \n\n Blogs \n\n More \n\n The Benefits of Different Thermal Insulation Types \n\n Blogs \n\n More \n\n Sound Insulation for Power Generation \n\n Blogs \n\n More \n\n Freeze Protection for Backflow Preventers at NEISD \n\n Case Studies \n\n More \n\n Let Us Help You with Your Metal Shielding Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "Permanent Metal Shielding | Orange County Thermal Industries"
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/metal-shielding/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "Sound Attenuation | Insulation Covers | Orange County Thermal \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Home > Sound Insulation Blankets\n\n Contact Us \n\n Request a Quote \n\n Engineered Fit Acoustic Solutions to Meet Your Noise Reduction Requirements \n\n Loud machine noise is not only a nuisance but a safety hazard in many industries. Up close in a mechanical space, this noise may be loud enough for personnel to need ear protection to fight against the dangerous decibel levels. OCTI can help reduce these noise levels from the source, allowing personnel to work safely in enclosed spaces for longer periods of time without suffering hearing loss or other side effects. \u00a0\u00a0\u00a0\n\n We can work with you to build custom insulation products specifically designed for your exact machinery, thereby reducing harmful noise and bringing sound at or below recommended noise levels in your machine rooms and nearby workspaces. Let us be your partner in helping to protect your most valued asset, your employees.\n\n Benefits of our Noise Reduction Insulation \n\n Reduce ambient noise to acceptable levels \n\n Protect maintenance workers as well as all personnel exposed to high levels of noise \n\n Meet city, county, or neighborhood noise abatement requirements \n\n Prevent cross-noise contamination from adjacent spaces \n\n Work with dedicated designer throughout life of your project \n\n Great for machinery spaces as well as mobile machinery cab enclosures \n\n Ideal for noise abatement of large stationary power generation exhaust systems \n\n Learn More About Our Standards in Quality \n\n The Importance of Using Sound Insulation Blankets \n\n Sound regulation plays a very important role when you are working in a mechanical environment. Pumps, motors, engines, exhaust, gears turning, and a myriad of other components contribute to an extremely loud environment. OCTI can work with you to reduce the noise emitted from machinery to create a more comfortable and safe environment. \u00a0\n\n SAFETY \n\n Team member safety is paramount for any employer. Prolonged exposure to noise levels above 85 dB can permanently damage a person\u2019s hearing. OSHA recommends having a hearing conservation program if workers are exposed to 85 dB or higher for extended periods. OCTI can design a custom blanket that will reduce the noise levels well below the 85 dB level. This noise reduction will not only be a welcome change by workers affected by noise levels but also by management responsible for overseeing the safety and compliance for you organization.\n\n Noise Reduction in the Workplace \n\n Noise reduction in confined spaces is not the only place to look for reductions in sound. Outside areas are prime examples of places to look for reductions in noise levels. Loud equipment located outside like exhaust systems, large generators, air purification systems, and condensers all create unwanted noise. The location of this equipment is subject to noise level limits imposed by local authorities. We can design a system for you that will meet the zoning requirements for your area and help you avoid compliance issues on your next inspection.\n\n Sound Insulation for ducts\n\n Sound Attenuation Application\n\n Sound Enclosure Compressor Side Panel\n\n Large Vertical Acoustic Attenuation\n\n Sound Enclosure Compressor\n\n Sound Attenuation Applications \n\n Sound insulation blankets are commonly used for:\n\n Generator Enclosures \n\n Stationary Diesel Generator Exhaust \n\n Construction Equipment Engine enclosures \n\n Building Machinery Rooms Equipment \n\n Marine exhaust and engine room exposed piping \n\n Outdoor Power Equipment where there are noise zoning concerns \n\n Industries We Serve \n\n We take pride in our top-notch teamwork to provide only the highest quality of products. Explore the services we provide for your industry and some project highlights showcasing our solutions.\n\n Power Gen \n\n Oil & Gas \n\n Marine & Offshore \n\n Fleet and Commercial Vehicles \n\n Mining \n\n Racing \n\n Related Industry Resources & News \n\n Why Welding Blankets are Essential for Thermal Safety in Industry \n\n Blogs \n\n More \n\n Industrial Insulation Solutions for Power Generation \n\n Brochures \n\n More \n\n Top Aerospace Thermal Management Challenges & Solutions \n\n Blogs \n\n More \n\n The Benefits of Different Thermal Insulation Types \n\n Blogs \n\n More \n\n Sound Insulation for Power Generation \n\n Blogs \n\n More \n\n Freeze Protection for Backflow Preventers at NEISD \n\n Case Studies \n\n More \n\n Let Us Help You with Your Sound Insulation Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "Sound Attenuation | Insulation Covers | Orange County Thermal"
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/sound-insulation-blankets/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "An Overview of High-Temperature Insulation Across Industries - Orange County Thermal Industries, Inc. \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Home > An Overview of High-Temperature Insulation Across Industries\n\n Contact Us \n\n Request a Quote \n\n An Overview of High-Temperature Insulation Across Industries \n\n Power Generation Industry \n Oil & Gas Industry \n Marine & Offshore Industry \n Mining Industry \n Fleet & Commercial Vehicle Industry \n Racing Industry \n Data Center Industry \n Aerospace Industry \n\n High-temperature insulation materials are used throughout many industries to ensure worker and equipment safety, improve operational efficiency, and comply with regulations. At Orange County Thermal Industries (OCTI), we specialize in custom high-heat insulation solutions that address complex application-specific needs. Whether you\u2019re looking for a removable insulation blanket or permanent metal shielding , we can design a custom-fit solution that meets your requirements.\n\n As a leader in quality thermal insulation solutions, OCTI serves clients from diverse backgrounds, including power generation, mining, aerospace, data centers, and much more. We use advanced materials and 3D modeling technology to create perfect-fit products that match your exact performance criteria. Learn more about our high-temperature insulation solutions for each industry below.\n\n Power Generation Industry \n Power generation systems involve high heat levels, sensitive equipment, and rigorous emission control requirements. In this industry, highly effective thermal insulation products are a necessity to maintain efficient operating conditions and ensure personnel safety. At OCTI, we create removable custom insulation blankets that control excessive heat, improve sound abatement, and deliver a range of other benefits, such as: \n\n Temperature control \n Our high-heat insulation blankets maintain room temperatures at a precise level to maximize equipment performance and worker comfort. With the right materials, insulating blankets are capable of significantly reducing heat transfer.\n\n Equipment protection \n The right insulation prevents heat damage, protecting sensitive power generation equipment. Better protection results in reduced maintenance costs and extended equipment lifespan.\n\n Personnel safety \n Insulating dangerous high-heat machinery protects employees from heat-related injuries, like burns.\n\n Energy efficiency \n Our industrial insulating blankets effectively trap heat, greatly reducing heat loss. This not only enhances overall energy efficiency but also improves operational sustainability and cost savings. \n\n Whether you\u2019re installing a new system or retrofitting an existing one, OCTI can develop a custom high-heat insulation solution that meets your exact requirements. We can help you improve workplace safety, remain compliant with OSHA regulations, and enhance operational efficiency.\n\n Oil & Gas Industry \n The oil and gas sector involves extreme environmental conditions that can quickly become hazardous if temperatures are not controlled. High-temperature insulation is an essential tool for creating safe and efficient working environments. Thermal insulation blankets from OCTI are used throughout every system of oil and gas processing, protecting pipes, engine cylinder heads, skid compressors, and many other types of on-shore and off-shore equipment.\n\n Our thermal insulation blankets are designed to withstand any extreme condition while improving the efficiency, safety, and cost-effectiveness of oil, gas, and fluid processing. Whether you need a permanent, long-term solution or a product that can be added to and removed from skid-mounted equipment, our team can create a custom, reliable design.\n\n Marine & Offshore Industry \n Marine vessels and offshore work environments require their equipment to operate reliably under extreme conditions. At sea, equipment breakdown is simply not an option. Specialized insulation products help high-heat machinery operate more reliably by maintaining consistent temperatures. With heat loss minimized, equipment experiences reduced wear and tear and better energy efficiency. Maritime personnel also experience enhanced protection against excessive heat exposure.\n\n OCTI\u2019s solutions are designed to disperse heat throughout small ship engine compartments while simultaneously reducing excessive noise levels for greater safety and comfort. Our products also help control condensation, prevent corrosion, and protect marine equipment from damage. Partner with us to develop a solution fully tailored to your needs and experience the difference in comfort, safety, and operational efficiency.\n\n Mining Industry \n The mining industry requires continuous equipment operation under harsh operating conditions. In these rigorous environments, proven insulation solutions are a necessity. To protect both workers and mining equipment, insulation products must provide high tensile strength, reliable thermal shock resistance, and sound absorption properties. At OCTI, we design and manufacture custom removable insulation jackets and wraps for both surface and underground mining equipment.\n\n Our solutions effectively reduce ambient heat, providing added protection against overheating and burns. Our insulation blankets, metal shielding, and heat shields help extend the life of your engines and are built to endure high-pressure washing. Partner with us to enhance the safety, longevity, and performance of your mining equipment.\n\n Fleet and Commercial Vehicle Industry \n Thermal insulation plays a significant role in enhancing driver comfort and safety within fleet and commercial vehicles . OCTI has a long history of developing advanced solutions for this industry. Our custom-manufactured solutions protect drivers against excessive heat, reduce engine noise, and improve HVAC efficiency.\n\n Our heat shields and removable insulation blankets reduce equipment strain, enhancing the reliability and functionality of work vans. They also minimize climate-related downtime and create a more comfortable working environment. Explore our proven products to experience better fuel efficiency, lower operational costs, and enhanced driver satisfaction.\n\n Racing Industry \n In the racing industry , heat management is directly related to vehicle performance and driver safety. OCTI provides thermal insulation solutions that create a more comfortable environment for the driver, provide added vehicle protection, and increase engine performance. Our products are designed to easily fit within limited space environments without sacrificing performance. By maintaining proper underhood temperatures, our heat management solutions prevent the degradation of wiring, cables, and hoses.\n\n Data Center Industry \n Data centers generate significant amounts of heat, so effective thermal insulation is essential for maintaining safe and reliable operating conditions. Electronics operate best when kept within a specific temperature range. Since data centers feature large numbers of equipment in close proximity, excessive heat levels are easily generated, reducing equipment lifespan. Installing proper insulation products helps to maintain controlled temperatures, minimize energy consumption, and optimize cooling systems.\n\n With effective insulation solutions in place, data centers can achieve significant energy savings and reduced operational costs. At OCTI, we design products tailored to the needs of data center environments. Our solutions help facilities reduce their need for extensive ventilation systems and better protect critical equipment.\n\n Aerospace Industry \n The aerospace industry involves exposure to extreme temperatures and fire. Incorporating lightweight, high-performance insulation products is a key aspect of aircraft design. At OCTI, we develop specialized insulation systems for critical aerospace equipment.\n\n Materials like ceramic fibers provide exceptional thermal insulation capabilities for aerospace applications. With the right materials, you can maintain optimal cabin temperatures, improve fuel efficiency, and reduce noise levels. OCTI uses advanced insulation materials that improve aircraft performance and safety while remaining compliant with rigorous industry standards.\n\n High-Temperature Insulation Solutions by OCTI \n In many industries, high-temperature insulation materials mean the difference between a safe, comfortable working environment and catastrophic failure. However, each application requires a solution tailored to the equipment involved, performance requirements, and industry-specific regulations. As a leader in custom-engineered thermal management solutions, Orange County Thermal Industries creates products that are the perfect fit for your needs. We manufacture both rigid and soft insulated blankets and coverings that provide reliable protection in high-heat environments.\n\n OCTI offers the best turnaround time in the industry, with a typical lead time of 10 to 15 business days. We\u2019re committed to solving the biggest industrial insulation challenges with unrivaled customer service. To learn more about our solutions, contact us today.\n\n Let Us Help You with Your Industrial Insulation Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "An Overview of High-Temperature Insulation Across Industries - Orange County Thermal Industries, Inc."
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/overview-high-temperature-insulation/"
+      },
+      {
+        "fallback_reason": null,
+        "markdown": "High Temperature Insulation in Power Gen | Orange County Thermal \n\n Skip to primary navigation Skip to main content Skip to footer Orange County Thermal Industries, Inc.\n Thermal Insulation and Acoustic Attenuation Solutions for Oil & Gas, Mining, and PowerGen Industries\n\n Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n\n Home > Power Generation\n\n Contact Us \n\n Request a Quote \n\n Better Manage Heat with Removable Insulation for the Power Generation Industry \n\n The power generation industry has a unique set of challenges it faces on a daily basis. With power generation systems generating heat up to 2,000\uf0b0 F, safety is a priority where teams will be working and to protect heat-sensitive equipment in the vicinity. Removable insulation blankets and heat shields can be placed on key generator and engine components to help you implement better heat management and containment. Control excessive heat, improve sound abatement concerns and meet emission control requirements for your on-site power systems.\n\n We have designed removable thermal insulation products for everything from complete engine covers and exhaust piping to silencer blankets and diesel particulate filter coverings. Whether it\u2019s a new system or you\u2019re retrofitting onto existing applications, OCTI has the expertise and experience to design and custom-fit the high temperature insulation solution you need with precision.\n\n Benefits of Removable Thermal Insulation \n\n Maintain room temperatures at comfortable levels \n\n Prevent heat damage to heat-sensitive components \n\n Protect employees from burns and heat-related injuries \n\n Reduce heat loss of exhaust gases \n\n Sound & Heat Insulation Solutions \n\n THERMAL INSULATION BLANKETS \n\n Widely used to cover exhaust ducting and piping, removable insulation blankets improve performance and protect employees from contact burns and more. Our thermal insulation coverings are custom-made and constructed to UL 2200 and UL 723 standards.\n\n Learn More About Thermal Insulation Blankets \n\n HEAT SHIELDS \n\n Used to cover exhaust ducting and piping, heat shields help maintain exhaust temperatures and performance and increase sound attenuation to control noise.\n\n Learn More About Heat Shields \n\n Power Generation Insulation Applications \n\n Different applications call for custom insulation solutions. Trust Team OCTI to design custom-fit removable insulation blankets to fit a variety of components.\n\n Thermal insulation blanket application for power generator \n\n DPF Exhaust Heat Blanket for power generation \n\n Powergen applications image sizing \n\n Wiring harness heat shield for power generation \n\n Power Generation 3600 engine thermal insulation blanket \n\n Installed thermal insulation blanket for expansion joint src \n\n FEATURED WORK: \n\n Diesel Particulate Filters (DPF) Insulation at Verizon \n\n When the Verizon installed diesel particulate filters (DPF) on their backup generators to comply with California emissions regulations, they noticed their generators were emitting excessive heat. High temperatures were putting maintenance crews at risk of contact burns and more. See how custom removable thermal insulation blankets reduced ambient heat.\n\n See Case Study \n\n Related Industry Resources & News \n\n Why Welding Blankets are Essential for Thermal Safety in Industry \n\n Blogs \n\n More \n\n Industrial Insulation Solutions for Power Generation \n\n Brochures \n\n More \n\n Top Aerospace Thermal Management Challenges & Solutions \n\n Blogs \n\n More \n\n The Benefits of Different Thermal Insulation Types \n\n Blogs \n\n More \n\n Sound Insulation for Power Generation \n\n Blogs \n\n More \n\n Freeze Protection for Backflow Preventers at NEISD \n\n Case Studies \n\n More \n\n Let Us Handle All Your Power Generation Industrial Insulation Needs \n\n Request a Quote \n\n Follow Us on Social \n\n Footer Thermal Insulation \n\n Insulation Blankets \n Foil Heat Shields \n Metal Shielding \n\n Sound Insulation \n\n Sound Insulation Blankets \n\n Industries \n\n Power Generation \n Oil & Gas \n Marine & Offshore \n Data Center Industry\u00a0 \n Mining \n Fleet and Commercial Vehicles \n Racing \n Aerospace & Aircraft \n Thermal Insulation for the Data Center Industry\u00a0 \n\n Company \n\n About Us \n Our Process \n Careers \n\n Resources \n News \n Contact \n Privacy Policy \n Sitemap \n Terms of Services \n\n\u00a9 Copyright Orange County Thermal Industries, Inc., 2024. All Rights Reserved",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "links": [
+            "https://teamocti.com/",
+            "https://teamocti.com/definitive-guide-thermal-management-solutions/",
+            "https://teamocti.com/heat-insulation-blankets/",
+            "https://teamocti.com/heat-shields/",
+            "https://teamocti.com/metal-shielding/",
+            "https://teamocti.com/sound-insulation-blankets/",
+            "https://teamocti.com/overview-high-temperature-insulation/",
+            "https://teamocti.com/power-generation/",
+            "https://teamocti.com/oil-gas/",
+            "https://teamocti.com/marine-offshore/",
+            "https://teamocti.com/mining/",
+            "https://teamocti.com/fleet-and-commercial-vehicles/"
+          ],
+          "status_code": 200,
+          "title": "High Temperature Insulation in Power Gen | Orange County Thermal"
+        },
+        "provider_used": "direct",
+        "url": "https://teamocti.com/power-generation/"
+      }
+    ]
+  },
+  "pipeline.openmart.enrich_company:6c5fbc322a5d4b9d6275e082": {
+    "kind": "result",
+    "value": {}
+  }
+}

@@ -10,6 +10,7 @@ ui/dist/
 !CLAUDE.md
 !docs/enrichment-investigation.md
 !docs/architecture/DEPLOYMENT_PLAN.md
+!docs/COMPANY_IDENTITY_TESTING.md
 docs/obsidian-vault/
 logs/
 errors.txt

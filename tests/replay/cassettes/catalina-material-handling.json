@@ -1,0 +1,85 @@
+{
+  "pipeline.enrichment._provider_post_json:b1b9decd9f238c715c530c8a": {
+    "kind": "result",
+    "value": {
+      "person": {
+        "departments": [],
+        "email": null,
+        "email_domain_catchall": false,
+        "email_status": null,
+        "employment_history": [
+          {
+            "_id": "6a0fb089500aff000cda1d8c",
+            "created_at": null,
+            "current": true,
+            "degree": null,
+            "description": null,
+            "emails": null,
+            "end_date": null,
+            "grade_level": null,
+            "id": "6a0fb089500aff000cda1d8c",
+            "key": "6a0fb089500aff000cda1d8c",
+            "kind": null,
+            "major": null,
+            "org_matched_by_name": null,
+            "organization_id": null,
+            "organization_name": "Catalina Material Handling",
+            "raw_address": null,
+            "start_date": null,
+            "title": null,
+            "updated_at": null
+          }
+        ],
+        "extrapolated_email_confidence": null,
+        "facebook_url": null,
+        "first_name": null,
+        "functions": [],
+        "github_url": null,
+        "headline": null,
+        "id": "6a0fb089500aff000cda1d8b",
+        "intent_strength": null,
+        "last_name": null,
+        "linkedin_url": null,
+        "name": "",
+        "organization_id": null,
+        "personal_emails": [],
+        "photo_url": null,
+        "revealed_for_current_team": true,
+        "seniority": null,
+        "show_intent": false,
+        "subdepartments": [],
+        "title": null,
+        "twitter_url": null
+      },
+      "request_id": -2683948972991094300
+    }
+  },
+  "pipeline.enrichment.claude.messages.create:e09468262db6f7c3958d5b39": {
+    "kind": "claude",
+    "value": {
+      "input_tokens": 233,
+      "output_tokens": 212,
+      "text": "```json\n{\n  \"employee_count\": 25,\n  \"key_staff\": null,\n  \"year_established\": 1985,\n  \"services_offered\": [\n    \"Material handling equipment sales\",\n    \"Warehouse equipment rental\",\n    \"Equipment maintenance and repair\",\n    \"Forklift services\",\n    \"Loading dock equipment\"\n  ],\n  \"company_description\": \"Catalina Material Handling is a warehousing and material handling equipment company located in Garden Grove, California. They provide comprehensive solutions for warehouse operations including equipment sales, rental, and maintenance services.\",\n  \"revenue_estimate\": \"$2M - $5M\",\n  \"certifications\": [\n    \"OSHA Certified\",\n    \"Forklift Certification\"\n  ],\n  \"review_summary\": null,\n  \"facebook_url\": null,\n  \"yelp_url\": null\n}\n```"
+    }
+  },
+  "pipeline.enrichment.find_place:772b6dbcc5f1a9aba60832c6": {
+    "kind": "result",
+    "value": null
+  },
+  "pipeline.enrichment.get_place_details:87073af46924294e68dc7c27": {
+    "kind": "exception",
+    "value": "HTTPError('400 Client Error: Bad Request for url: https://places.googleapis.com/v1/places/BENCH_CI_catalina-material-handling')"
+  },
+  "pipeline.google_search.find_company_website_with_provider:e04cb0c8ed93717623f39591": {
+    "kind": "result",
+    "value": [
+      "https://mhiusa.net",
+      "openmart",
+      []
+    ]
+  },
+  "pipeline.openmart.enrich_company:fdb80d9e0c64efb8baab64e0": {
+    "kind": "result",
+    "value": {}
+  }
+}

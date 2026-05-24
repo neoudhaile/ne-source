@@ -469,6 +469,45 @@ def test_find_company_website_returns_tentative_when_no_verified_and_llm_unsure(
     assert result.tentative_url == 'https://maybe.com'
 
 
+def test_orth_search_extracts_links_from_serper_organic_results():
+    """_orth_search calls run_api with the SERP body and reads URLs from the
+    Serper response's 'organic' array (link field per item)."""
+    import pipeline.google_search as mod
+    from unittest.mock import patch
+
+    serper_response = {
+        'organic': [
+            {'link': 'https://acmemfg.com/about-acme/', 'title': 'About ACME', 'position': 1},
+            {'link': 'https://www.linkedin.com/company/acme-pcb-assembly', 'title': 'LinkedIn', 'position': 2},
+            {'link': 'https://acmemfg.com/acme-historic-legacy/', 'title': 'Legacy', 'position': 3},
+        ],
+    }
+
+    captured = {}
+    def fake_run_api(api, path, *, body=None, query=None, timeout=None):
+        captured['api'] = api
+        captured['path'] = path
+        captured['body'] = body
+        return serper_response
+
+    with patch.dict('os.environ', {
+        'ORTH_FIND_WEBSITE_API': 'serper',
+        'ORTH_FIND_WEBSITE_PATH': '/search',
+    }, clear=False), patch('pipeline.orthogonal.run_api', side_effect=fake_run_api):
+        urls = mod._orth_search('ACME Manufacturing Carson CA')
+
+    assert urls == [
+        'https://acmemfg.com/about-acme/',
+        'https://www.linkedin.com/company/acme-pcb-assembly',
+        'https://acmemfg.com/acme-historic-legacy/',
+    ]
+    assert captured['api'] == 'serper'
+    assert captured['path'] == '/search'
+    assert captured['body']['q'] == 'ACME Manufacturing Carson CA'
+    # SERP-shaped body, not URL-encoded query params.
+    assert 'num' in captured['body']
+
+
 def test_find_company_website_returns_none_when_all_rejected():
     import pipeline.google_search as mod
 

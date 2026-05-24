@@ -210,10 +210,24 @@ def _query_variants(company: str, address=None, city=None, state=None, company_l
 
 
 def _orth_search(query: str) -> list[str]:
+    """Call an Orthogonal-routed SERP API (e.g. Serper /search) and return URLs.
+
+    Driven by env:
+      ORTH_FIND_WEBSITE_API   — Orthogonal API name (e.g. ``serper``).
+      ORTH_FIND_WEBSITE_PATH  — API path (e.g. ``/search``).
+
+    POSTs the SERP body Serper expects (``q``, ``num``). Reads the
+    organic-results array — first the modern Serper shape (``organic``),
+    then legacy shapes (``results``/``items``/``links``/``urls``) so the
+    function also works against other SERP-shaped Orthogonal APIs.
+    Returns ``[]`` on any error so a transient SERP failure never blocks
+    the rest of the candidate sources.
+    """
     path = os.getenv('ORTH_FIND_WEBSITE_PATH', '').strip()
     if not path:
         return []
 
+    body = {'q': query, 'num': 5, 'gl': 'us', 'hl': 'en'}
     try:
         api = os.getenv('ORTH_FIND_WEBSITE_API', '').strip()
         if api:
@@ -221,14 +235,14 @@ def _orth_search(query: str) -> list[str]:
             data = run_api(
                 api,
                 path,
-                query={'q': query, 'limit': 5},
+                body=body,
                 timeout=DOMAIN_RECOVERY_TIMEOUT,
             ) or {}
         else:
             from pipeline.enrichment import _x402_session
-            resp = _x402_session().get(
+            resp = _x402_session().post(
                 f'{ORTH_BASE}{path}',
-                params={'q': query, 'limit': 5},
+                json=body,
                 timeout=DOMAIN_RECOVERY_TIMEOUT,
             )
             resp.raise_for_status()
@@ -238,7 +252,7 @@ def _orth_search(query: str) -> list[str]:
         return []
 
     candidates = []
-    for key in ('results', 'items', 'links', 'urls'):
+    for key in ('organic', 'results', 'items', 'links', 'urls'):
         items = data.get(key)
         if not isinstance(items, list):
             continue
@@ -246,7 +260,7 @@ def _orth_search(query: str) -> list[str]:
             if isinstance(item, str):
                 candidates.append(item)
             elif isinstance(item, dict):
-                for url_key in ('url', 'link', 'href', 'website'):
+                for url_key in ('link', 'url', 'href', 'website'):
                     if item.get(url_key):
                         candidates.append(str(item[url_key]))
                         break

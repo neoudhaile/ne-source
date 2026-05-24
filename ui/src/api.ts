@@ -5,8 +5,25 @@ import type { RunRecord, Stats, Config, StatusResponse, PipelineEvent, CsvUpload
 // including same-origin WebSocket handshakes (browsers do that natively
 // without any client-side help).
 
-export async function triggerRun(): Promise<{ run_id: number }> {
-  const res = await fetch('/api/runs', { method: 'POST', credentials: 'include' })
+export async function triggerRun(opts?: {
+  notion_api_key?: string
+  notion_database_id?: string
+}): Promise<{ run_id: number }> {
+  // Body is sent only when Notion creds are present; otherwise POST with no
+  // body so the server-side default (no Notion export) applies. Creds travel
+  // here once per run and are never persisted server-side.
+  const hasBody = !!(opts?.notion_api_key || opts?.notion_database_id)
+  const res = await fetch('/api/runs', {
+    method: 'POST',
+    credentials: 'include',
+    ...(hasBody && {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        notion_api_key: opts?.notion_api_key,
+        notion_database_id: opts?.notion_database_id,
+      }),
+    }),
+  })
   if (!res.ok) throw new Error(await res.text())
   return res.json()
 }
@@ -78,9 +95,14 @@ export async function getRunLeads(runId: number): Promise<Record<string, unknown
   return res.json()
 }
 
-export async function uploadCsv(file: File): Promise<CsvUploadResponse> {
+export async function uploadCsv(
+  file: File,
+  opts?: { notion_api_key?: string; notion_database_id?: string },
+): Promise<CsvUploadResponse> {
   const form = new FormData()
   form.append('file', file)
+  if (opts?.notion_api_key) form.append('notion_api_key', opts.notion_api_key)
+  if (opts?.notion_database_id) form.append('notion_database_id', opts.notion_database_id)
   const res = await fetch('/api/upload-csv', { method: 'POST', credentials: 'include', body: form })
   if (!res.ok) {
     const text = await res.text()

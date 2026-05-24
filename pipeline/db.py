@@ -28,6 +28,7 @@ LEAD_COLUMNS = [
     'review_summary', 'facebook_url', 'yelp_url', 'google_maps_url',
     'enrichment_meta',
     'status', 'source', 'raw_data',
+    'user_id',
 ]
 
 INSERT_LEAD_SQL = """
@@ -40,7 +41,8 @@ INSERT_LEAD_SQL = """
         company_description, revenue_estimate, certifications,
         review_summary, facebook_url, yelp_url, google_maps_url,
         enrichment_meta,
-        status, source, raw_data
+        status, source, raw_data,
+        user_id
     ) VALUES %s
     ON CONFLICT (google_place_id) DO NOTHING
 """
@@ -83,10 +85,14 @@ def insert_lead(conn, lead_dict):
         cur.close()
 
 
-def prepare_csv_lead(lead_dict):
+def prepare_csv_lead(lead_dict, user_id=None):
     """
     Add CSV-specific defaults and a synthetic dedup key without mutating
     the caller's original dict.
+
+    If `user_id` is given, tag the lead with it (Phase 9 multi-tenant).
+    The dedup key folds user_id into the hash so two users importing the
+    same CSV row don't collide on each other's google_place_id.
     """
     prepared = dict(lead_dict)
     dedup_input = (
@@ -96,6 +102,8 @@ def prepare_csv_lead(lead_dict):
     ).lower().strip()
     if not dedup_input:
         dedup_input = str(id(lead_dict))
+    if user_id is not None:
+        dedup_input = f'u{user_id}:{dedup_input}'
 
     if not prepared.get('google_place_id'):
         prepared['google_place_id'] = 'CSV_' + hashlib.sha256(
@@ -105,24 +113,41 @@ def prepare_csv_lead(lead_dict):
         prepared['source'] = 'csv_import'
     if not prepared.get('status'):
         prepared['status'] = 'new'
+    if user_id is not None and prepared.get('user_id') is None:
+        prepared['user_id'] = user_id
     return prepared
 
 
-def count_leads(conn):
+def count_leads(conn, user_id: int | None = None):
     cur = conn.cursor()
     try:
-        cur.execute('SELECT COUNT(*) FROM smb_leads')
+        if user_id is None:
+            cur.execute('SELECT COUNT(*) FROM smb_leads')
+        else:
+            cur.execute('SELECT COUNT(*) FROM smb_leads WHERE user_id = %s', (user_id,))
         return cur.fetchone()[0]
     finally:
         cur.close()
 
 
-def get_lead(lead_id: int) -> dict | None:
-    """Fetch a single lead by ID, return as dict."""
+def get_lead(lead_id: int, user_id: int | None = None) -> dict | None:
+    """Fetch a single lead by ID, return as dict.
+
+    If `user_id` is given, also enforces ownership (Phase 9 tenancy): the
+    row is returned only when smb_leads.user_id matches. API callers MUST
+    pass user_id; pipeline-internal callers may omit it when they have
+    already vetted the ID.
+    """
     conn = get_connection()
     cur = conn.cursor()
     try:
-        cur.execute('SELECT * FROM smb_leads WHERE id = %s', (lead_id,))
+        if user_id is None:
+            cur.execute('SELECT * FROM smb_leads WHERE id = %s', (lead_id,))
+        else:
+            cur.execute(
+                'SELECT * FROM smb_leads WHERE id = %s AND user_id = %s',
+                (lead_id, user_id),
+            )
         row = cur.fetchone()
         if not row:
             return None
@@ -151,14 +176,20 @@ def get_leads_by_ids(lead_ids: list[int]) -> list[dict]:
         conn.close()
 
 
-def get_lead_by_google_place_id(google_place_id: str) -> dict | None:
+def get_lead_by_google_place_id(google_place_id: str, user_id: int | None = None) -> dict | None:
     if not google_place_id:
         return None
 
     conn = get_connection()
     cur = conn.cursor()
     try:
-        cur.execute('SELECT * FROM smb_leads WHERE google_place_id = %s LIMIT 1', (google_place_id,))
+        if user_id is None:
+            cur.execute('SELECT * FROM smb_leads WHERE google_place_id = %s LIMIT 1', (google_place_id,))
+        else:
+            cur.execute(
+                'SELECT * FROM smb_leads WHERE google_place_id = %s AND user_id = %s LIMIT 1',
+                (google_place_id, user_id),
+            )
         row = cur.fetchone()
         if not row:
             return None
@@ -181,20 +212,32 @@ def set_leads_run_id(conn, lead_ids: list[int], run_id: int):
         cur.close()
 
 
-def get_tier1_leads_for_run(run_id: int) -> list[dict]:
+def get_tier1_leads_for_run(run_id: int, user_id: int | None = None) -> list[dict]:
     conn = get_connection()
     cur = conn.cursor()
     try:
         ensure_run_column(conn)
-        cur.execute(
-            '''
-            SELECT *
-            FROM smb_leads
-            WHERE run_id = %s AND tier IN ('tier_1', 'tier_2', 'tier_3')
-            ORDER BY tier ASC, company ASC
-            ''',
-            (run_id,),
-        )
+        if user_id is None:
+            cur.execute(
+                '''
+                SELECT *
+                FROM smb_leads
+                WHERE run_id = %s AND tier IN ('tier_1', 'tier_2', 'tier_3')
+                ORDER BY tier ASC, company ASC
+                ''',
+                (run_id,),
+            )
+        else:
+            cur.execute(
+                '''
+                SELECT *
+                FROM smb_leads
+                WHERE run_id = %s AND user_id = %s
+                  AND tier IN ('tier_1', 'tier_2', 'tier_3')
+                ORDER BY tier ASC, company ASC
+                ''',
+                (run_id, user_id),
+            )
         cols = [desc[0] for desc in cur.description]
         return [dict(zip(cols, row)) for row in cur.fetchall()]
     finally:
@@ -267,23 +310,27 @@ def delete_leads(conn, lead_ids: list[int]):
         cur.close()
 
 
-def insert_lead_csv(conn, lead_dict):
+def insert_lead_csv(conn, lead_dict, user_id=None):
     """
     Insert a lead from CSV import. Uses a hash of company+address as
     google_place_id for dedup since CSV data won't have a Google place ID.
     Returns the new row ID or None if duplicate.
     """
-    return insert_lead(conn, prepare_csv_lead(lead_dict))
+    return insert_lead(conn, prepare_csv_lead(lead_dict, user_id=user_id))
 
 
-def insert_leads_csv_batch(conn, lead_dicts):
+def insert_leads_csv_batch(conn, lead_dicts, user_id=None):
     """
     Insert many CSV leads in one round-trip. Returns a mapping of
     google_place_id -> inserted row ID for rows that were newly inserted.
+
+    `user_id` is required after Phase 9 (smb_leads.user_id is NOT NULL).
+    Either pass it as the kwarg here, or pre-tag each lead_dict with
+    'user_id' before calling — both work.
     """
     ensure_run_column(conn)
     ensure_company_linkedin_column(conn)
-    prepared = [prepare_csv_lead(lead) for lead in lead_dicts]
+    prepared = [prepare_csv_lead(lead, user_id=user_id) for lead in lead_dicts]
     if not prepared:
         return {}
 

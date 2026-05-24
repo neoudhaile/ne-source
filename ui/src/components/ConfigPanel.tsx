@@ -3,6 +3,25 @@ import { X, Plus, Trash2 } from 'lucide-react'
 import { updateConfig } from '../api'
 import type { Config } from '../types'
 
+// Phase 9 — Notion creds live in browser localStorage and travel only in
+// the run-trigger request body. They are NEVER sent to /api/config (no
+// server-side storage of secrets).
+export const NOTION_API_KEY_LS = 'nesource.notion.apiKey'
+export const NOTION_DB_ID_LS = 'nesource.notion.databaseId'
+
+export function readNotionFromLocalStorage(): {
+  notion_api_key?: string
+  notion_database_id?: string
+} {
+  if (typeof window === 'undefined') return {}
+  const k = window.localStorage.getItem(NOTION_API_KEY_LS) || ''
+  const d = window.localStorage.getItem(NOTION_DB_ID_LS) || ''
+  return {
+    notion_api_key: k || undefined,
+    notion_database_id: d || undefined,
+  }
+}
+
 export function ConfigPanel({ config, onClose, onSave }: {
   config: Config
   onClose: () => void
@@ -18,6 +37,15 @@ export function ConfigPanel({ config, onClose, onSave }: {
   const [newCity, setNewCity] = useState('')
   const [saving, setSaving] = useState(false)
 
+  // Notion creds — initialized from localStorage; persisted there on Save.
+  const [notionApiKey, setNotionApiKey] = useState<string>(
+    () => (typeof window !== 'undefined' && window.localStorage.getItem(NOTION_API_KEY_LS)) || ''
+  )
+  const [notionDbId, setNotionDbId] = useState<string>(
+    () => (typeof window !== 'undefined' && window.localStorage.getItem(NOTION_DB_ID_LS)) || ''
+  )
+  const [showApiKey, setShowApiKey] = useState(false)
+
   async function save() {
     setSaving(true)
     try {
@@ -29,6 +57,11 @@ export function ConfigPanel({ config, onClose, onSave }: {
         geo_radius_miles: geoRadius,
         max_leads_per_run: maxLeads,
       })
+      // Persist Notion creds ONLY to localStorage. Never sent to the server.
+      if (notionApiKey) window.localStorage.setItem(NOTION_API_KEY_LS, notionApiKey)
+      else window.localStorage.removeItem(NOTION_API_KEY_LS)
+      if (notionDbId) window.localStorage.setItem(NOTION_DB_ID_LS, notionDbId)
+      else window.localStorage.removeItem(NOTION_DB_ID_LS)
       onSave(updated)
       onClose()
     } finally {
@@ -112,6 +145,50 @@ export function ConfigPanel({ config, onClose, onSave }: {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Notion Export — browser-local, never persisted server-side */}
+          <div>
+            <h3 className="text-gray-300 font-medium mb-2 text-sm">Notion Export</h3>
+            <p className="text-xs text-gray-500 mb-3 leading-snug">
+              Stored only in <span className="text-gray-400">this browser's</span> localStorage.
+              Sent only during a Run, used in memory, never written to the server's database or logs.
+              Leave blank to skip Notion export entirely.
+            </p>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 bg-gray-800 rounded px-3 py-1.5">
+                <span className="text-gray-400 text-sm w-20">API key</span>
+                <input
+                  type={showApiKey ? 'text' : 'password'}
+                  value={notionApiKey}
+                  onChange={e => setNotionApiKey(e.target.value)}
+                  placeholder="secret_..."
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="flex-1 bg-gray-700 text-white text-sm rounded px-2 py-1 border border-gray-600 focus:outline-none focus:border-blue-500 font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey(v => !v)}
+                  className="text-xs text-gray-500 hover:text-gray-300 px-1"
+                >{showApiKey ? 'hide' : 'show'}</button>
+              </div>
+              <div className="flex items-center gap-2 bg-gray-800 rounded px-3 py-1.5">
+                <span className="text-gray-400 text-sm w-20">DB ID</span>
+                <input
+                  type="text"
+                  value={notionDbId}
+                  onChange={e => setNotionDbId(e.target.value)}
+                  placeholder="32-char Notion database ID"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="flex-1 bg-gray-700 text-white text-sm rounded px-2 py-1 border border-gray-600 focus:outline-none focus:border-blue-500 font-mono"
+                />
+              </div>
+            </div>
+            <p className="text-xs text-gray-600 mt-2">
+              Need a database? Run <code className="text-gray-500">scripts/create_notion_database.py</code> with your key to mint one.
+            </p>
           </div>
         </div>
 

@@ -1,21 +1,32 @@
-"""Export enriched leads to a Notion database via the REST API."""
+"""Export enriched leads to a Notion database via the REST API.
+
+Phase 9: Notion API key + database ID are NOT stored on the server. They
+are passed explicitly into ``export_leads_to_notion`` from the API layer,
+which sources them from the run-trigger request body (which in turn comes
+from the end user's browser localStorage or their local agent's env).
+Pipeline holds them in memory for one run only; they are never logged or
+persisted.
+"""
 
 import json
-import os
 import re
 
 import requests
-from dotenv import load_dotenv
 
-from pipeline.config import ENABLE_NOTION_EXPORT, NOTION_DATABASE_ID
 from pipeline.db import get_leads_by_ids
 
-load_dotenv()
 
 NOTION_API_URL = 'https://api.notion.com/v1/pages'
+NOTION_BLOCKS_URL = 'https://api.notion.com/v1/blocks'
 NOTION_VERSION = '2022-06-28'
 NOTION_TIMEOUT_SECONDS = 15
 VALID_TIERS = {'tier_1', 'tier_2', 'tier_3'}
+CALL_LOG_FORMAT_HINT = 'Format: YYYY-MM-DD — Disposition — One-line summary'
+
+OWNER_TITLE_SEPARATOR = ' — '  # em-dash with surrounding spaces; matches enrichment output
+OWNER_SOURCE_FIELDS = ('owner_name', 'owner_email', 'owner_phone', 'owner_linkedin')
+NON_TRUTHFUL_OWNER_EMAIL_SOURCES = {'company_fallback', 'claude_inferred', 'csv_import'}
+BACKGROUND_EMPTY = '_No background available._'
 
 
 def _truncate(value, limit: int = 2000) -> str:
@@ -23,11 +34,10 @@ def _truncate(value, limit: int = 2000) -> str:
     return text[:limit]
 
 
-def _notion_headers() -> dict:
-    """Return auth headers for the Notion API."""
-    token = os.getenv('NOTION_API_KEY', '').strip()
+def _notion_headers(api_key: str) -> dict:
+    """Return auth headers for the Notion API for one specific API key."""
     return {
-        'Authorization': f'Bearer {token}',
+        'Authorization': f'Bearer {api_key.strip()}',
         'Content-Type': 'application/json',
         'Notion-Version': NOTION_VERSION,
     }
@@ -110,9 +120,6 @@ def _parse_meta(meta) -> dict:
     return {}
 
 
-OWNER_TITLE_SEPARATOR = ' — '  # em-dash with surrounding spaces; matches enrichment output
-
-
 def _owner_with_title(lead: dict) -> str | None:
     """
     Return an Owner display string: '<owner_name> — <title>' when key_staff[0]
@@ -135,10 +142,6 @@ def _owner_with_title(lead: dict) -> str | None:
     if not title:
         return owner_name
     return f'{owner_name}{OWNER_TITLE_SEPARATOR}{title}'
-
-
-OWNER_SOURCE_FIELDS = ('owner_name', 'owner_email', 'owner_phone', 'owner_linkedin')
-NON_TRUTHFUL_OWNER_EMAIL_SOURCES = {'company_fallback', 'claude_inferred', 'csv_import'}
 
 
 def _owner_sources_text(meta: dict) -> str:
@@ -170,9 +173,6 @@ def _notes_text(lead: dict, meta: dict) -> str:
     return '; '.join(notes)
 
 
-BACKGROUND_EMPTY = '_No background available._'
-
-
 def _background_text(lead: dict) -> str:
     """
     Build the page-body Background paragraph deterministically from lead fields.
@@ -187,9 +187,6 @@ def _background_text(lead: dict) -> str:
     services = lead.get('services_offered') or []
     source = str(lead.get('source') or '').strip()
 
-    # Check if there's any meaningful background data at all. `source` is
-    # included here so the same data that would produce a sentence (via
-    # "Identified via …") also unlocks the gate below.
     has_meaningful_background = (
         description or revenue or city or state or source or
         (isinstance(employees, (int, float)) and employees) or
@@ -199,9 +196,6 @@ def _background_text(lead: dict) -> str:
     sentences: list[str] = []
     location = ', '.join(part for part in (city, state) if part)
 
-    # Lead with the description when present — it already names the company,
-    # so synthesizing a "<Company> in <Location>." opener just repeats it.
-    # Only synthesize an opener when there is no description to carry it.
     if has_meaningful_background:
         if description:
             sentences.append(description.rstrip('.') + '.')
@@ -218,8 +212,6 @@ def _background_text(lead: dict) -> str:
     if revenue:
         facts.append(f'{revenue} revenue')
     if facts:
-        # Phrase as "Estimated …" so the sentence always starts capitalized
-        # without lower-casing tokens like "$1M-$5M" (a plain .capitalize would).
         sentences.append('Estimated ' + ', '.join(facts) + '.')
 
     if isinstance(services, list) and services:
@@ -239,7 +231,6 @@ def _background_text(lead: dict) -> str:
         parts.append(' '.join(sentences))
     if owner_sources_line:
         parts.append(f'Owner sources: {owner_sources_line}')
-    # Only include system notes if we have other background content
     if system_notes_line and sentences:
         parts.append(f'System notes: {system_notes_line}')
 
@@ -249,8 +240,7 @@ def _background_text(lead: dict) -> str:
 
 
 def _lead_to_notion_properties(lead: dict) -> dict:
-    """
-    Map a lead dict to Notion page properties for the CRM schema.
+    """Map a lead dict to Notion page properties for the CRM schema.
 
     Writes ONLY system-owned columns (Groups A + B from the design spec).
     Never writes workflow columns (Status, Disposition, Last Contacted,
@@ -262,7 +252,6 @@ def _lead_to_notion_properties(lead: dict) -> dict:
         'Company': {'title': [{'text': {'content': company}}]},
     }
 
-    # Group A — scan / identity
     summary = str(lead.get('company_description') or '').strip()
     if summary:
         props['Summary'] = _rich_text(summary)
@@ -292,7 +281,6 @@ def _lead_to_notion_properties(lead: dict) -> dict:
     if location:
         props['Location'] = _rich_text(location)
 
-    # Group B — contact + evidence
     owner_display = _owner_with_title(lead)
     if owner_display:
         props['Owner'] = _rich_text(owner_display)
@@ -352,26 +340,6 @@ def _lead_to_notion_properties(lead: dict) -> dict:
     return props
 
 
-def _post_to_notion(properties: dict) -> dict:
-    """POST a single page to the Notion database. Returns response JSON."""
-    payload = {
-        'parent': {'database_id': NOTION_DATABASE_ID},
-        'properties': properties,
-    }
-    response = requests.post(
-        NOTION_API_URL,
-        headers=_notion_headers(),
-        json=payload,
-        timeout=NOTION_TIMEOUT_SECONDS,
-    )
-    response.raise_for_status()
-    return response.json()
-
-
-NOTION_BLOCKS_URL = 'https://api.notion.com/v1/blocks'
-CALL_LOG_FORMAT_HINT = 'Format: YYYY-MM-DD — Disposition — One-line summary'
-
-
 def _heading(text: str) -> dict:
     return {
         'object': 'block',
@@ -381,8 +349,6 @@ def _heading(text: str) -> dict:
 
 
 def _paragraph(text: str) -> dict:
-    # _truncate caps at Notion's 2000-char per-rich_text-object limit; a long
-    # scraped company_description would otherwise bounce the PATCH with a 400.
     return {
         'object': 'block',
         'type': 'paragraph',
@@ -407,12 +373,15 @@ def _build_seed_blocks(lead: dict) -> list[dict]:
     ]
 
 
-def _seed_page_body(page_id: str, lead: dict) -> dict:
-    """PATCH the page body with Background / Call log / Next steps blocks."""
-    payload = {'children': _build_seed_blocks(lead)}
-    response = requests.patch(
-        f'{NOTION_BLOCKS_URL}/{page_id}/children',
-        headers=_notion_headers(),
+def _post_to_notion(properties: dict, *, api_key: str, database_id: str) -> dict:
+    """POST a single page to the Notion database. Returns response JSON."""
+    payload = {
+        'parent': {'database_id': database_id},
+        'properties': properties,
+    }
+    response = requests.post(
+        NOTION_API_URL,
+        headers=_notion_headers(api_key),
         json=payload,
         timeout=NOTION_TIMEOUT_SECONDS,
     )
@@ -420,18 +389,38 @@ def _seed_page_body(page_id: str, lead: dict) -> dict:
     return response.json()
 
 
-def export_leads_to_notion(lead_ids: list[int], emit=None) -> dict:
-    """Export viable leads to Notion. Returns export counts."""
+def _seed_page_body(page_id: str, lead: dict, *, api_key: str) -> dict:
+    """PATCH the page body with Background / Call log / Next steps blocks."""
+    payload = {'children': _build_seed_blocks(lead)}
+    response = requests.patch(
+        f'{NOTION_BLOCKS_URL}/{page_id}/children',
+        headers=_notion_headers(api_key),
+        json=payload,
+        timeout=NOTION_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def export_leads_to_notion(
+    lead_ids: list[int],
+    *,
+    notion_api_key: str | None = None,
+    notion_database_id: str | None = None,
+    emit=None,
+) -> dict:
+    """Export viable leads to Notion using the credentials provided.
+
+    If either credential is missing/empty, emits an export_skip and returns
+    counts with everything in 'skipped'. Credentials are NEVER logged.
+    """
     if emit is None:
         emit = lambda e: None
 
-    if not ENABLE_NOTION_EXPORT:
-        emit({'type': 'export_skip', 'reason': 'Notion export disabled'})
-        return {'exported': 0, 'skipped': len(lead_ids), 'errors': 0}
-
-    notion_api_key = os.getenv('NOTION_API_KEY', '').strip()
-    if not NOTION_DATABASE_ID.strip() or not notion_api_key:
-        emit({'type': 'export_skip', 'reason': 'Notion export not configured'})
+    api_key = (notion_api_key or '').strip()
+    db_id = (notion_database_id or '').strip()
+    if not api_key or not db_id:
+        emit({'type': 'export_skip', 'reason': 'Notion not configured for this run'})
         return {'exported': 0, 'skipped': len(lead_ids), 'errors': 0}
 
     leads = get_leads_by_ids(lead_ids)
@@ -455,7 +444,7 @@ def export_leads_to_notion(lead_ids: list[int], emit=None) -> dict:
 
         try:
             properties = _lead_to_notion_properties(lead)
-            created = _post_to_notion(properties)
+            created = _post_to_notion(properties, api_key=api_key, database_id=db_id)
             exported += 1
             emit({
                 'type': 'export_lead',
@@ -479,7 +468,7 @@ def export_leads_to_notion(lead_ids: list[int], emit=None) -> dict:
         if not page_id:
             continue
         try:
-            _seed_page_body(page_id, lead)
+            _seed_page_body(page_id, lead, api_key=api_key)
         except Exception as exc:
             errors += 1
             emit({

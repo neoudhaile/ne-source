@@ -68,11 +68,15 @@ def resume_run() -> bool:
     return True
 
 
-async def start_run() -> int:
+async def start_run(
+    user_id: int,
+    notion_api_key: str | None = None,
+    notion_database_id: str | None = None,
+) -> int:
     global is_running, is_paused, active_run_id, active_emit
 
     conn = get_connection()
-    run_id = create_run(conn)
+    run_id = create_run(conn, user_id)
     conn.close()
 
     queue: asyncio.Queue = asyncio.Queue()
@@ -101,7 +105,14 @@ async def start_run() -> int:
         try:
             await loop.run_in_executor(
                 executor,
-                lambda: run_pipeline(emit=emit, run_id=run_id, wait_if_paused=_wait_if_paused),
+                lambda: run_pipeline(
+                    user_id=user_id,
+                    emit=emit,
+                    run_id=run_id,
+                    wait_if_paused=_wait_if_paused,
+                    notion_api_key=notion_api_key,
+                    notion_database_id=notion_database_id,
+                ),
             )
             # Update DB from runner — independent of WebSocket connection
             conn2 = get_connection()
@@ -137,11 +148,16 @@ async def start_run() -> int:
     return run_id
 
 
-async def start_csv_run(lead_ids: list[int]) -> int:
+async def start_csv_run(
+    lead_ids: list[int],
+    user_id: int,
+    notion_api_key: str | None = None,
+    notion_database_id: str | None = None,
+) -> int:
     global is_running, is_paused, active_run_id, active_emit
 
     conn = get_connection()
-    run_id = create_run(conn)
+    run_id = create_run(conn, user_id)
     set_leads_run_id(conn, lead_ids, run_id)
     conn.close()
 
@@ -171,9 +187,12 @@ async def start_csv_run(lead_ids: list[int]) -> int:
                 executor,
                 lambda: run_csv_pipeline(
                     lead_ids,
+                    user_id=user_id,
                     emit=emit,
                     run_id=run_id,
                     wait_if_paused=_wait_if_paused,
+                    notion_api_key=notion_api_key,
+                    notion_database_id=notion_database_id,
                 ),
             )
             conn2 = get_connection()

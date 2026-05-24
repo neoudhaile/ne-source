@@ -284,9 +284,11 @@ def _parse_full_address(value: str) -> dict:
     return parsed
 
 
-def import_csv(file_content: str | bytes, emit=None) -> dict:
+def import_csv(file_content: str | bytes, user_id: int, emit=None) -> dict:
     """
-    Import leads from CSV content.
+    Import leads from CSV content. Phase 9: every inserted row is tagged
+    with `user_id` so it lands in that user's multi-tenant view only.
+
     Returns {'inserted': int, 'skipped': int, 'total': int, 'mapping': dict, 'lead_ids': list}.
     """
     if emit is None:
@@ -358,7 +360,7 @@ def import_csv(file_content: str | bytes, emit=None) -> dict:
             pending_rows.append({
                 'row_num': i + 1,
                 'company': lead_dict.get('company', ''),
-                'lead_dict': prepare_csv_lead(lead_dict),
+                'lead_dict': prepare_csv_lead(lead_dict, user_id=user_id),
             })
 
         batch_size = 250

@@ -7,7 +7,7 @@ import { PipelineGraph } from './components/PipelineGraph'
 import { LiveFeed } from './components/LiveFeed'
 import { LeadsTable } from './components/LeadsTable'
 import { RunHistoryDrawer } from './components/RunHistoryDrawer'
-import { ConfigPanel } from './components/ConfigPanel'
+import { ConfigPanel, readNotionFromLocalStorage } from './components/ConfigPanel'
 import { LeadViewer } from './components/LeadViewer'
 import type { RunRecord, Config, StatusResponse, PipelineEvent } from './types'
 
@@ -60,7 +60,9 @@ export default function App() {
   async function handleRun() {
     setTriggering(true)
     try {
-      const { run_id } = await triggerRun()
+      // Notion creds (if any) come from this browser's localStorage and
+      // travel only in the request body — never persisted server-side.
+      const { run_id } = await triggerRun(readNotionFromLocalStorage())
       fundsDismissedRef.current = false
       setStatus(s => ({ ...s, is_running: true, is_paused: false, active_run_id: run_id }))
       connect(run_id, () => {
@@ -79,7 +81,7 @@ export default function App() {
     if (!file) return
     setUploading(true)
     try {
-      const result = await uploadCsv(file)
+      const result = await uploadCsv(file, readNotionFromLocalStorage())
       if (result.run_id == null) {
         await refresh()
         alert(result.message || `CSV import complete: ${result.inserted} inserted, ${result.skipped} skipped.`)

@@ -5,15 +5,20 @@ import re
 
 from fastapi import (
     FastAPI, WebSocket, WebSocketDisconnect, HTTPException,
-    UploadFile, File, Depends, Response, Request, Cookie,
+    UploadFile, File, Form, Depends, Response, Request, Cookie,
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from pipeline.db import get_connection, get_lead, get_tier1_leads_for_run
 from pipeline.csv_import import import_csv
-from api.db_queries import create_run, update_run, get_runs, get_stats, get_leads_by_run_id
+from pipeline import user_config as user_cfg
+from api.db_queries import (
+    create_run, update_run, get_runs, get_stats, get_leads_by_run_id,
+    get_run_owner,
+)
 from api.models import (
     RunRecord, StatsResponse, StatusResponse,
     ConfigPayload, TriggerResponse
@@ -21,6 +26,13 @@ from api.models import (
 import api.pipeline_runner as runner
 from api import auth
 from api.auth import get_current_user, get_current_user_ws, LoginRequest, UserResponse
+
+
+class TriggerRunBody(BaseModel):
+    """Optional body for POST /api/runs. Notion credentials travel only
+    in this request — they are never stored on the server."""
+    notion_api_key: str | None = None
+    notion_database_id: str | None = None
 
 app = FastAPI(title="Ne'Source API")
 
@@ -31,40 +43,21 @@ app.add_middleware(
     allow_headers=['*'],
 )
 
-CONFIG_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'pipeline', 'config.py')
-
-
-def _read_config_values() -> dict:
-    import pipeline.config as cfg
-    import importlib
-    importlib.reload(cfg)
-    return {
-        'industries': list(cfg.INDUSTRIES),
-        'cities': list(cfg.CITIES),
-        'min_reviews': cfg.MIN_REVIEWS,
-        'min_rating': cfg.MIN_RATING,
-        'geo_radius_miles': cfg.GEO_RADIUS_MILES,
-        'max_leads_per_run': cfg.MAX_LEADS_PER_RUN,
-    }
-
-
-def _write_config_list(varname: str, items: list[str]):
-    with open(CONFIG_PATH, 'r') as f:
-        content = f.read()
-    formatted = '[\n' + ''.join(f"    '{item}',\n" for item in items) + ']'
-    pattern = rf'{varname}\s*=\s*\[.*?\]'
-    new_content = re.sub(pattern, f'{varname} = {formatted}', content, flags=re.DOTALL)
-    with open(CONFIG_PATH, 'w') as f:
-        f.write(new_content)
-
-
-def _write_config_scalar(varname: str, value):
-    with open(CONFIG_PATH, 'r') as f:
-        content = f.read()
-    pattern = rf'^({varname}\s*=\s*).*$'
-    new_content = re.sub(pattern, rf'\g<1>{value}', content, flags=re.MULTILINE)
-    with open(CONFIG_PATH, 'w') as f:
-        f.write(new_content)
+def _assert_owns_active_run(user_id: int) -> int:
+    """Validate that the in-flight runner.active_run_id belongs to user_id.
+    Returns the run_id. Raises 409 if no run active; 404 if active run is
+    owned by someone else (don't leak its existence)."""
+    rid = runner.active_run_id
+    if rid is None:
+        raise HTTPException(status_code=409, detail='No run is in progress')
+    conn = get_connection()
+    try:
+        owner = get_run_owner(conn, rid)
+    finally:
+        conn.close()
+    if owner is None or owner != user_id:
+        raise HTTPException(status_code=404, detail='No run is in progress')
+    return rid
 
 
 def _get_next_run_at() -> str | None:
@@ -132,27 +125,37 @@ def auth_me(user: dict = Depends(get_current_user)):
 # ── Routes ──────────────────────────────────────────────────────────────────
 
 @app.post('/api/runs', response_model=TriggerResponse)
-async def trigger_run(_user: dict = Depends(get_current_user)):
+async def trigger_run(
+    body: TriggerRunBody | None = None,
+    user: dict = Depends(get_current_user),
+):
     if runner.is_running:
+        # Phase 10 will allow parallel runs; for now still single-pipeline-at-a-time.
         raise HTTPException(status_code=409, detail='A run is already in progress')
-    run_id = await runner.start_run()
+    notion_api_key = body.notion_api_key if body else None
+    notion_database_id = body.notion_database_id if body else None
+    run_id = await runner.start_run(
+        user_id=user['id'],
+        notion_api_key=notion_api_key,
+        notion_database_id=notion_database_id,
+    )
     return TriggerResponse(run_id=run_id)
 
 
 @app.get('/api/runs', response_model=list[RunRecord])
-def list_runs(limit: int = 20, _user: dict = Depends(get_current_user)):
+def list_runs(limit: int = 20, user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
-        return get_runs(conn, limit)
+        return get_runs(conn, user_id=user['id'], limit=limit)
     finally:
         conn.close()
 
 
 @app.get('/api/runs/{run_id}', response_model=RunRecord)
-def get_run(run_id: int, _user: dict = Depends(get_current_user)):
+def get_run(run_id: int, user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
-        rows = get_runs(conn, limit=100)
+        rows = get_runs(conn, user_id=user['id'], limit=100)
         for row in rows:
             if row['id'] == run_id:
                 return row
@@ -162,7 +165,16 @@ def get_run(run_id: int, _user: dict = Depends(get_current_user)):
 
 
 @app.get('/api/runs/{run_id}/logs')
-def download_run_logs(run_id: int, _user: dict = Depends(get_current_user)):
+def download_run_logs(run_id: int, user: dict = Depends(get_current_user)):
+    # Ownership check (run must belong to current user).
+    conn = get_connection()
+    try:
+        owner = get_run_owner(conn, run_id)
+    finally:
+        conn.close()
+    if owner is None or owner != user['id']:
+        raise HTTPException(status_code=404, detail='Run not found')
+
     logs = runner.get_run_logs(run_id)
     if logs is None:
         raise HTTPException(status_code=404, detail='No logs found for this run (logs are kept in memory for the last 10 runs)')
@@ -249,8 +261,8 @@ def _format_log_event(ev: dict) -> str:
 
 
 @app.get('/api/runs/{run_id}/tier1-export')
-def export_tier1_leads(run_id: int, _user: dict = Depends(get_current_user)):
-    leads = get_tier1_leads_for_run(run_id)
+def export_tier1_leads(run_id: int, user: dict = Depends(get_current_user)):
+    leads = get_tier1_leads_for_run(run_id, user_id=user['id'])
     if not leads:
         raise HTTPException(status_code=404, detail='No tiered leads found for this run')
 
@@ -339,50 +351,61 @@ def export_tier1_leads(run_id: int, _user: dict = Depends(get_current_user)):
 
 
 @app.get('/api/stats', response_model=StatsResponse)
-def stats(_user: dict = Depends(get_current_user)):
+def stats(user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
-        return get_stats(conn)
+        return get_stats(conn, user_id=user['id'])
     finally:
         conn.close()
 
 
 @app.get('/api/status', response_model=StatusResponse)
-def status(_user: dict = Depends(get_current_user)):
+def status(user: dict = Depends(get_current_user)):
+    """Per-user status view: only surfaces the active run if this user owns it."""
+    rid = runner.active_run_id
+    next_at = _get_next_run_at()
+    if rid is None:
+        return StatusResponse(is_running=False, is_paused=False, active_run_id=None, next_run_at=next_at)
+    conn = get_connection()
+    try:
+        owner = get_run_owner(conn, rid)
+    finally:
+        conn.close()
+    if owner != user['id']:
+        # Don't leak that someone else has a run going.
+        return StatusResponse(is_running=False, is_paused=False, active_run_id=None, next_run_at=next_at)
     return StatusResponse(
         is_running=runner.is_running,
         is_paused=runner.is_paused,
-        active_run_id=runner.active_run_id,
-        next_run_at=_get_next_run_at(),
+        active_run_id=rid,
+        next_run_at=next_at,
     )
 
 
 @app.post('/api/runs/pause', response_model=StatusResponse)
-def pause_run(_user: dict = Depends(get_current_user)):
-    if not runner.is_running:
-        raise HTTPException(status_code=409, detail='No run is in progress')
+def pause_run(user: dict = Depends(get_current_user)):
+    _assert_owns_active_run(user['id'])
     if not runner.pause_run():
         raise HTTPException(status_code=409, detail='Run is already paused')
-    return status()
+    return status(user=user)
 
 
 @app.post('/api/runs/resume', response_model=StatusResponse)
-def resume_run(_user: dict = Depends(get_current_user)):
-    if not runner.is_running:
-        raise HTTPException(status_code=409, detail='No run is in progress')
+def resume_run(user: dict = Depends(get_current_user)):
+    _assert_owns_active_run(user['id'])
     if not runner.resume_run():
         raise HTTPException(status_code=409, detail='Run is not paused')
-    return status()
+    return status(user=user)
 
 
 @app.get('/api/leads')
-def list_leads(limit: int = 50, offset: int = 0, _user: dict = Depends(get_current_user)):
+def list_leads(limit: int = 50, offset: int = 0, user: dict = Depends(get_current_user)):
     conn = get_connection()
     cur = conn.cursor()
     try:
         cur.execute(
-            'SELECT * FROM smb_leads ORDER BY created_at DESC LIMIT %s OFFSET %s',
-            (limit, offset)
+            'SELECT * FROM smb_leads WHERE user_id = %s ORDER BY created_at DESC LIMIT %s OFFSET %s',
+            (user['id'], limit, offset)
         )
         cols = [d[0] for d in cur.description]
         rows = cur.fetchall()
@@ -393,18 +416,18 @@ def list_leads(limit: int = 50, offset: int = 0, _user: dict = Depends(get_curre
 
 
 @app.get('/api/leads/{lead_id}')
-def get_lead_detail(lead_id: int, _user: dict = Depends(get_current_user)):
-    lead = get_lead(lead_id)
+def get_lead_detail(lead_id: int, user: dict = Depends(get_current_user)):
+    lead = get_lead(lead_id, user_id=user['id'])
     if not lead:
         raise HTTPException(status_code=404, detail='Lead not found')
     return _serialize_lead(lead)
 
 
 @app.get('/api/runs/{run_id}/leads')
-def get_run_leads(run_id: int, _user: dict = Depends(get_current_user)):
+def get_run_leads(run_id: int, user: dict = Depends(get_current_user)):
     conn = get_connection()
     try:
-        leads = get_leads_by_run_id(conn, run_id)
+        leads = get_leads_by_run_id(conn, run_id, user_id=user['id'])
         return [_serialize_lead(lead) for lead in leads]
     finally:
         conn.close()
@@ -426,35 +449,36 @@ def _serialize_lead(lead: dict) -> dict:
 
 
 @app.get('/api/config')
-def get_config(_user: dict = Depends(get_current_user)):
-    return _read_config_values()
+def get_config(user: dict = Depends(get_current_user)):
+    """Return the current user's pipeline config from user_pipeline_config."""
+    return user_cfg.get_config(user['id'])
 
 
 @app.put('/api/config')
-def update_config(payload: ConfigPayload, _user: dict = Depends(get_current_user)):
-    if payload.industries is not None:
-        _write_config_list('INDUSTRIES', payload.industries)
-    if payload.cities is not None:
-        _write_config_list('CITIES', payload.cities)
-    if payload.min_reviews is not None:
-        _write_config_scalar('MIN_REVIEWS', payload.min_reviews)
-    if payload.min_rating is not None:
-        _write_config_scalar('MIN_RATING', payload.min_rating)
-    if payload.geo_radius_miles is not None:
-        _write_config_scalar('GEO_RADIUS_MILES', payload.geo_radius_miles)
-    if payload.max_leads_per_run is not None:
-        _write_config_scalar('MAX_LEADS_PER_RUN', payload.max_leads_per_run)
-    return _read_config_values()
+def update_config(payload: ConfigPayload, user: dict = Depends(get_current_user)):
+    """Upsert the current user's pipeline config. Notion creds are NOT
+    accepted here — they travel only in the run-trigger request body and
+    are never persisted server-side."""
+    return user_cfg.update_config(user['id'], payload.model_dump(exclude_none=True))
 
 
 # ── CSV Upload ───────────────────────────────────────────────────────────────
 
 @app.post('/api/upload-csv')
-async def upload_csv(file: UploadFile = File(...), _user: dict = Depends(get_current_user)):
+async def upload_csv(
+    file: UploadFile = File(...),
+    notion_api_key: str = Form(default=''),
+    notion_database_id: str = Form(default=''),
+    user: dict = Depends(get_current_user),
+):
     """
     Upload a CSV of leads. Claude maps columns to the DB schema automatically.
-    Inserts rows synchronously, then kicks off enrichment + email gen via
-    WebSocket (same real-time feed as normal pipeline runs).
+    Inserts rows synchronously (tagged with the current user_id), then kicks
+    off enrichment + Notion export via WebSocket.
+
+    Notion creds (if exporting) are passed as form fields, held in memory
+    for the duration of the run, and NEVER persisted.
+
     Returns {run_id, inserted, skipped, total, mapping} immediately.
     """
     import logging
@@ -473,7 +497,10 @@ async def upload_csv(file: UploadFile = File(...), _user: dict = Depends(get_cur
 
     try:
         loop = asyncio.get_running_loop()
-        result = await loop.run_in_executor(None, import_csv, content)
+        result = await loop.run_in_executor(
+            None,
+            lambda: import_csv(content, user_id=user['id']),
+        )
         logger.info(f'CSV import done: inserted={result["inserted"]}, skipped={result["skipped"]}')
     except ValueError as e:
         logger.error(f'CSV import ValueError: {e}')
@@ -484,8 +511,13 @@ async def upload_csv(file: UploadFile = File(...), _user: dict = Depends(get_cur
 
     run_id = None
     if result['lead_ids']:
-        # Kick off enrichment + email gen in background via WebSocket
-        run_id = await runner.start_csv_run(result['lead_ids'])
+        # Empty-string form fields → None, so export step skips cleanly.
+        run_id = await runner.start_csv_run(
+            result['lead_ids'],
+            user_id=user['id'],
+            notion_api_key=notion_api_key or None,
+            notion_database_id=notion_database_id or None,
+        )
         logger.info(f'CSV enrichment kicked off: run_id={run_id}')
     else:
         logger.info('CSV import produced no new leads; skipping enrichment run')
@@ -507,9 +539,19 @@ async def ws_run(websocket: WebSocket, run_id: int):
     await websocket.accept()
 
     # Phase 8: same-origin cookie auth on the WS handshake.
-    # Per-run ownership check (subscriber must own the run) lands in Phase 9.
     auth_user = await get_current_user_ws(websocket)
     if not auth_user:
+        await websocket.close(code=1008)
+        return
+
+    # Phase 9: subscriber must OWN this run (or its queue isn't theirs to read).
+    # No admin override — strict per-user tenancy.
+    conn = get_connection()
+    try:
+        owner = get_run_owner(conn, run_id)
+    finally:
+        conn.close()
+    if owner is None or owner != auth_user['id']:
         await websocket.close(code=1008)
         return
 

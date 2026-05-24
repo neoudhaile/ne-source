@@ -1,14 +1,8 @@
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
-from pipeline.config import (
-    CITIES,
-    ENRICH_CONCURRENCY,
-    INDUSTRIES,
-    MAX_LEADS_PER_RUN,
-    MIN_RATING,
-    MIN_REVIEWS,
-)
+from pipeline.config import ENRICH_CONCURRENCY
+from pipeline.user_config import get_config as _get_user_config
 from pipeline.db import (
     get_connection,
     insert_lead,
@@ -105,11 +99,26 @@ def _run_stage_concurrently(
     return total_cost
 
 
-def run_pipeline(emit=None, run_id=None, wait_if_paused=None):
+def run_pipeline(
+    user_id: int,
+    emit=None,
+    run_id=None,
+    wait_if_paused=None,
+    notion_api_key: str | None = None,
+    notion_database_id: str | None = None,
+):
     if emit is None:
         emit = lambda e: None
     reset_x402_flag()
     _orth_reset_insufficient_balance()
+
+    # Phase 9: load per-user search config from the DB.
+    cfg = _get_user_config(user_id)
+    INDUSTRIES = cfg['industries']
+    CITIES = cfg['cities']
+    MIN_REVIEWS = cfg['min_reviews']
+    MIN_RATING = cfg['min_rating']
+    MAX_LEADS_PER_RUN = cfg['max_leads_per_run']
 
     conn = get_connection()
     inserted_total = 0
@@ -174,6 +183,7 @@ def run_pipeline(emit=None, run_id=None, wait_if_paused=None):
 
                     if run_id is not None:
                         lead['run_id'] = run_id
+                    lead['user_id'] = user_id  # Phase 9: multi-tenant tag
                     lead_id = insert_lead(conn, lead)
                     if lead_id is not None:
                         inserted_total += 1
@@ -279,7 +289,12 @@ def run_pipeline(emit=None, run_id=None, wait_if_paused=None):
 
         # ── Export stage ───────────────────────────────────────────────────
         try:
-            export_leads_to_notion(inserted_ids, emit=emit)
+            export_leads_to_notion(
+                inserted_ids,
+                notion_api_key=notion_api_key,
+                notion_database_id=notion_database_id,
+                emit=emit,
+            )
         except Exception as e:
             emit({'type': 'export_error', 'error': str(e), 'message': str(e)})
 
@@ -287,7 +302,7 @@ def run_pipeline(emit=None, run_id=None, wait_if_paused=None):
         if run_id is not None:
             update_run_cost(run_id, total_cost)
 
-        total = count_leads(conn)
+        total = count_leads(conn, user_id=user_id)
         emit({
             'type': 'done',
             'inserted': inserted_total,
@@ -304,8 +319,18 @@ def run_pipeline(emit=None, run_id=None, wait_if_paused=None):
         conn.close()
 
 
-def run_csv_pipeline(lead_ids: list[int], emit=None, run_id=None, wait_if_paused=None):
-    """Run enrichment + export on pre-inserted CSV leads (skip search)."""
+def run_csv_pipeline(
+    lead_ids: list[int],
+    user_id: int,
+    emit=None,
+    run_id=None,
+    wait_if_paused=None,
+    notion_api_key: str | None = None,
+    notion_database_id: str | None = None,
+):
+    """Run enrichment + export on pre-inserted CSV leads (skip search).
+    Lead inserts happen in pipeline/csv_import.py; this function only
+    enriches + exports rows that already belong to `user_id`."""
     if emit is None:
         emit = lambda e: None
     reset_x402_flag()
@@ -412,7 +437,12 @@ def run_csv_pipeline(lead_ids: list[int], emit=None, run_id=None, wait_if_paused
 
         # ── Export stage ───────────────────────────────────────────────────
         try:
-            export_leads_to_notion(lead_ids, emit=emit)
+            export_leads_to_notion(
+                lead_ids,
+                notion_api_key=notion_api_key,
+                notion_database_id=notion_database_id,
+                emit=emit,
+            )
         except Exception as e:
             emit({'type': 'export_error', 'error': str(e), 'message': str(e)})
 
@@ -421,7 +451,7 @@ def run_csv_pipeline(lead_ids: list[int], emit=None, run_id=None, wait_if_paused
             update_run_cost(run_id, total_cost)
 
         conn = get_connection()
-        total = count_leads(conn)
+        total = count_leads(conn, user_id=user_id)
         conn.close()
         emit({
             'type': 'done',
@@ -438,4 +468,5 @@ def run_csv_pipeline(lead_ids: list[int], emit=None, run_id=None, wait_if_paused
 
 
 if __name__ == '__main__':
-    run_pipeline(emit=lambda e: print(e))
+    # Module CLI entry — assumes user_id=1 (admin) for ad-hoc local runs.
+    run_pipeline(user_id=1, emit=lambda e: print(e))

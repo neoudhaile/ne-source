@@ -8,6 +8,7 @@ ui/dist/
 *.md
 !README.md
 !CLAUDE.md
+!BACKLOG.md
 !docs/enrichment-investigation.md
 !docs/architecture/DEPLOYMENT_PLAN.md
 !docs/COMPANY_IDENTITY_TESTING.md

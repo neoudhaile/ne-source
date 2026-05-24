@@ -12,8 +12,8 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+import bcrypt
 from fastapi import Cookie, HTTPException, WebSocket
-from passlib.context import CryptContext
 from pydantic import BaseModel
 
 from pipeline.db import get_connection
@@ -26,7 +26,11 @@ SESSION_TTL = timedelta(days=14)
 # NESOURCE_SECURE_COOKIES=false in local dev .env if testing auth on http.
 SECURE_COOKIES = os.getenv('NESOURCE_SECURE_COOKIES', 'true').lower() != 'false'
 
-_pwd = CryptContext(schemes=['bcrypt'], deprecated='auto')
+# bcrypt has a 72-byte password limit; truncate defensively. (Passlib used
+# to be a nicer wrapper, but passlib 1.7.4's bcrypt backend mis-detects
+# the bcrypt>=4 wrapper-bug check and crashes on init. Using bcrypt direct.)
+_BCRYPT_ROUNDS = int(os.getenv('NESOURCE_BCRYPT_ROUNDS', '12'))
+_MAX_PW_BYTES = 72
 
 
 # ── Pydantic models ────────────────────────────────────────────────────────
@@ -45,12 +49,16 @@ class UserResponse(BaseModel):
 # ── Password hashing ───────────────────────────────────────────────────────
 
 def hash_password(plaintext: str) -> str:
-    return _pwd.hash(plaintext)
+    pw = plaintext.encode('utf-8')[:_MAX_PW_BYTES]
+    return bcrypt.hashpw(pw, bcrypt.gensalt(rounds=_BCRYPT_ROUNDS)).decode('utf-8')
 
 
 def verify_password(plaintext: str, hashed: str) -> bool:
+    if not hashed:
+        return False
     try:
-        return _pwd.verify(plaintext, hashed)
+        pw = plaintext.encode('utf-8')[:_MAX_PW_BYTES]
+        return bcrypt.checkpw(pw, hashed.encode('utf-8'))
     except Exception:
         return False
 

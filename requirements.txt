@@ -6,6 +6,7 @@ annotated-types==0.7.0
 anthropic==0.86.0
 anyio==4.12.1
 attrs==25.4.0
+bcrypt==5.0.0
 bitarray==3.8.0
 certifi==2026.2.25
 charset-normalizer==3.4.6
@@ -30,7 +31,6 @@ idna==3.11
 multidict==6.7.1
 nest-asyncio==1.6.0
 parsimonious==0.10.0
-passlib[bcrypt]==1.7.4
 propcache==0.4.1
 psycopg2-binary==2.9.11
 pycryptodome==3.23.0

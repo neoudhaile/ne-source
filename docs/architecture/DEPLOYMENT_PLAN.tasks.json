@@ -2,7 +2,7 @@
   "planPath": "docs/architecture/DEPLOYMENT_PLAN.md",
   "title": "Ne'Source production deployment",
   "branch": "docs/deployment-plan",
-  "lastUpdated": "2026-05-24T21:00:00Z",
+  "lastUpdated": "2026-05-24T21:25:00Z",
   "statusLegend": {
     "pending": "Not started.",
     "in_progress": "Currently being executed.",
@@ -551,7 +551,7 @@
     {
       "id": 10,
       "name": "Concurrent runs (Tier 2 refactor)",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "N pipelines (default 3) run in parallel within the uvicorn process; per-user pause/status; 429 above cap.",
       "blocks": [],
       "tasks": [

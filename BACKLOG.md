@@ -10,7 +10,87 @@ PR. This file is the index, not the spec.
 
 ---
 
-## 1. Product — the next real chapter
+## 1. Product — the next chapters
+
+### Onboarding workflow
+
+A guided first-time-use flow that takes a new user from "I just got an
+account" to "my first pipeline run is in flight." Today's 2 internal users
+set up Notion creds + search config + their first run by reading docs and
+poking around. For an external client this needs to be a wizard: paste
+your Notion API key → click "Create my CRM" (server-side relay calls the
+Notion API once with that key, returns the new database ID, *never
+persists the key* — same browser-localStorage contract as today) → set
+your initial industries / cities → trigger a sample run with reasonable
+defaults.
+
+- **Why deferred:** today's users went through it manually; no urgency
+  until non-BH humans need to onboard themselves.
+- **Trigger:** first external client opens an account, OR ahead of any
+  invite-list rollout.
+- **Effort:** medium. A multi-step modal/wizard component on the frontend.
+  One new backend endpoint (`POST /api/onboarding/notion-db`) that takes
+  a Notion key + a db name, runs the `scripts/create_notion_database.py`
+  logic in-process, returns `{database_id}` without persisting the key. A
+  small "Setup checklist" widget on the dashboard for users mid-flow.
+- **Pairs with:** admin user-management endpoint + password-reset flow
+  (Section 2). Together they form the "external client opens an account
+  and gets to first run" story.
+
+### UI redesign
+
+The current dashboard is dev-tool aesthetic — dark gray, ReactFlow graph,
+terse copy. Functional but utilitarian; reads as an internal admin tool.
+For a client-facing surface it needs brand identity, simpler primary
+surfaces, a polished empty-state and onboarding screens, a cleaner
+information hierarchy when there are many runs / many leads, and probably
+mobile responsiveness.
+
+- **Why deferred:** today's UI works for two internal power-users; visual
+  polish unlocks no new capability.
+- **Trigger:** the URL is about to be shared with clients, OR you want
+  the product to feel like a product instead of a tool.
+- **Effort:** medium-to-large depending on ambition. A refresh
+  (typography, spacing, color, layout) is days. A full design-system swap
+  with a component library is weeks. **Worth a design pass first** —
+  either with a designer or its own brainstorming session — before
+  writing code.
+- **Pairs with:** in-app leads dashboard (below). Both touch the same
+  screens; doing them together avoids double-work on the same components.
+
+### Per-user tiering rules
+
+Today the tiers (`tier_1`, `tier_2`, `tier_3`, `hard_remove`) and their
+criteria are hardcoded in `pipeline/tiering.py` via a Claude prompt
+written for BH's acquisition-fit framework. Each user should define their
+own tier categories and the natural-language criteria for each, and
+Claude should tier leads against *their* rules. Example: a recruiting
+client might use `qualified` / `nurture` / `skip` based on hiring
+signals; an investor client `lead` / `track` / `pass` based on growth.
+
+Schema sketch: a `user_tiering_config` table (`user_id PK`, `tiers JSONB`
+shaped as `[{"name": "must-call", "criteria": "high-fit SMBs in HVAC ..."},
+{"name": "maybe", "criteria": "..."}, ...]`). The tiering call loads the
+user's tiers + criteria and prompts Claude accordingly.
+`smb_leads.tier` becomes the user-defined label (free text, not a fixed
+set) — the column already exists, just stops being constrained.
+
+- **Why deferred:** BH's hardcoded tiers are the founding case and have
+  worked through every phase. Generalizing requires schema + downstream
+  cleanup.
+- **Trigger:** first client whose acquisition criteria differ
+  meaningfully from BH's, OR you want to A/B test different tiering
+  frameworks on the same lead set.
+- **Effort:** significant. New migration + per-user tiering UI + tiering
+  prompt refactor in `pipeline/tiering.py` + downstream cleanup of the
+  hardcoded `tier_*` references (the `VALID_TIERS` set in
+  `pipeline/notion.py`, the `tier IN ('tier_1', 'tier_2', 'tier_3')`
+  filter in `get_tier1_leads_for_run`, the `select` constraints on the
+  Notion DB schema for the user's Notion export). Multi-session project;
+  brainstorm first.
+- **Pairs with:** in-app leads dashboard — once tiers are user-defined,
+  the dashboard's "show me tier 1" filter must work against that user's
+  labels, not a hardcoded set.
 
 ### In-app leads dashboard (Notion replacement)
 

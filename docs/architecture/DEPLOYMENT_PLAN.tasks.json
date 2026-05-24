@@ -2,7 +2,7 @@
   "planPath": "docs/architecture/DEPLOYMENT_PLAN.md",
   "title": "Ne'Source production deployment",
   "branch": "docs/deployment-plan",
-  "lastUpdated": "2026-05-24T18:33:00Z",
+  "lastUpdated": "2026-05-24T21:00:00Z",
   "statusLegend": {
     "pending": "Not started.",
     "in_progress": "Currently being executed.",
@@ -455,7 +455,7 @@
     {
       "id": 9,
       "name": "Multi-tenant schema + per-user config (incl. per-user Notion, encrypted)",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "Per-user data isolation live; per-user Notion config (encrypted at rest); pipeline/config.py rewrite path retired; WebSocket subscriber authorized against run ownership.",
       "blocks": [
         10

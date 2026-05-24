@@ -1,8 +1,8 @@
 # Ne'Source — Production Deployment Plan
 
-**Last updated:** 2026-05-22
-**Branch this lives on:** `docs/deployment-plan`
-**Status:** Spec / runbook. Executable in a separate session — follow the phases in order. This document writes nothing on its own.
+**Last updated:** 2026-05-24
+**Branch this lives on:** `docs/deployment-plan` (merged into `main`)
+**Status:** ✅ **DEPLOYED.** Phases 1–11 all complete and live at <https://source.neoud.net>. Push-to-deploy via GitHub Actions on every push to `main` (~45 s). This doc is preserved as the canonical runbook for re-creating the deployment from scratch or onboarding a new operator.
 **Tracking:** [DEPLOYMENT_PLAN.tasks.json](./DEPLOYMENT_PLAN.tasks.json)
 
 ---

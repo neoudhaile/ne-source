@@ -1,6 +1,10 @@
 # Ne'Source
 
+[![Deploy](https://github.com/neoudhaile/ne-source/actions/workflows/deploy.yml/badge.svg)](https://github.com/neoudhaile/ne-source/actions/workflows/deploy.yml)
+
 Automated SMB lead-sourcing pipeline for acquisition targeting. Built for **Broeren Haile Holdings**.
+
+**Live:** <https://source.neoud.net> — per-user login required. Push to `main` → GitHub Actions deploys automatically (~45 s).
 
 Searches for niche service businesses in Southern California, classifies them by acquisition fit, enriches each lead with multi-source contact and company data, and exports the results to Notion for review and outreach.
 
@@ -63,7 +67,7 @@ CSV uploads follow the same path from step 3 onward.
 | Database    | PostgreSQL 15 (Dockerized on a DigitalOcean droplet)       |
 | AI          | Anthropic Claude (Haiku 4.5)                               |
 | Payment     | Orthogonal Run API first, x402 protocol fallback              |
-| Hosting     | VPS for backend + DB; Vercel planned for frontend          |
+| Hosting     | Single DigitalOcean droplet — Caddy (HTTPS) → uvicorn (Unix socket) → Postgres in Docker. Push-to-deploy via GitHub Actions. See [`docs/architecture/DEPLOYMENT_PLAN.md`](docs/architecture/DEPLOYMENT_PLAN.md). |
 
 ---
 
@@ -179,13 +183,15 @@ venv/bin/python -m pytest tests/ -v
 ## Repo layout
 
 ```
-pipeline/    # Python: scraper, normalize, enrichment, tiering, providers, runners
-api/         # FastAPI app: routes, models, async bridge to pipeline
-ui/          # React + Vite frontend
-tests/       # pytest suites for enrichment, csv import, normalization, etc.
-migrations/  # SQL schema changes
-docs/        # architecture notes, run logs, investigations
-logs/        # auto-generated enrichment error logs (gitignored)
+pipeline/                  # Python: scraper, normalize, enrichment, tiering, providers, runners, user_config
+api/                       # FastAPI app: routes, models, async bridge, auth, db queries
+ui/                        # React + Vite frontend; SPA bundle served by FastAPI in prod
+tests/                     # pytest suites + replay cassettes for the company-identity guard
+migrations/                # numbered SQL files (0000_baseline → 0002_tenancy); applied by scripts/migrate.sh
+scripts/                   # migrate.sh (CI invokes), seed_admin.py, create_notion_database.py
+.github/workflows/         # deploy.yml — push-to-main → SSH deploy to the droplet
+docs/architecture/         # DEPLOYMENT_PLAN.md (canonical runbook) + .tasks.json tracker
+logs/                      # auto-generated enrichment error logs (gitignored)
 ```
 
 For deeper internals, infrastructure details, and the full file-by-file map, see [`CLAUDE.md`](./CLAUDE.md).
@@ -194,16 +200,22 @@ For deeper internals, infrastructure details, and the full file-by-file map, see
 
 ## Status
 
-| Component                  | Status                                  |
-|----------------------------|-----------------------------------------|
-| Pipeline + FastAPI backend | ✅ Complete                              |
-| React UI (local)           | ✅ Complete                              |
-| CSV import                 | ✅ Complete                              |
-| Tiering (pre + post)       | ✅ Complete                              |
-| Multi-source enrichment    | ✅ Complete                              |
-| Owner-contact coverage     | ✅ Complete                              |
-| Notion CRM export          | ✅ Complete (27-column CRM schema)       |
-| Enrichment accuracy        | 🚧 In progress — wrong-company provider matches |
-| Auth                       | 📋 Planned                               |
-| Vercel + nginx deploy      | 📋 Planned                               |
-| Scheduler                  | 📋 Planned                               |
+| Component                       | Status                                                                       |
+|---------------------------------|------------------------------------------------------------------------------|
+| Pipeline + FastAPI backend      | ✅ Live on `source.neoud.net`                                                 |
+| React UI (built bundle)         | ✅ Served by FastAPI (`SPAStaticFiles`); same-origin                          |
+| CSV import                      | ✅                                                                            |
+| Tiering (pre + post)            | ✅                                                                            |
+| Multi-source enrichment         | ✅ + company-identity guard (no more wrong-company provider matches)         |
+| Owner-contact coverage          | ✅                                                                            |
+| Per-user auth                   | ✅ bcrypt password hashes, DB-backed HTTP-only session cookies               |
+| Multi-tenant data isolation     | ✅ `user_id` on every row; per-user `/api/leads`, `/api/runs`, `/api/config` |
+| Concurrent pipeline runs        | ✅ default cap 3 (env-configurable via `NESOURCE_MAX_CONCURRENT_RUNS`)       |
+| Notion CRM export (per-user)    | ✅ creds in browser localStorage (scoped to user), never persisted server-side |
+| TLS / HTTPS                     | ✅ Caddy + automatic Let's Encrypt                                            |
+| CI/CD                           | ✅ push to `main` → GitHub Actions deploys                                    |
+| Daily Postgres backups          | ✅ `pg_dump` cron at 03:00 with 14-day retention                              |
+| In-app leads dashboard (Notion replacement) | 📋 next product chapter                                          |
+| Admin user-management UI        | 📋 (today: `ssh + scripts/seed_admin.py`)                                    |
+| Password-reset flow             | 📋 (today: re-seed via admin)                                                |
+| APScheduler recurring runs      | 📋 deferred                                                                  |

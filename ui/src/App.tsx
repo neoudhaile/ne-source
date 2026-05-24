@@ -9,9 +9,13 @@ import { LeadsTable } from './components/LeadsTable'
 import { RunHistoryDrawer } from './components/RunHistoryDrawer'
 import { ConfigPanel, readNotionFromLocalStorage } from './components/ConfigPanel'
 import { LeadViewer } from './components/LeadViewer'
+import { useAuth } from './hooks/useAuth'
 import type { RunRecord, Config, StatusResponse, PipelineEvent } from './types'
 
 export default function App() {
+  const { user } = useAuth()
+  // App only renders inside AuthGate, so user is non-null.
+  const userId = user!.id
   const [runs, setRuns] = useState<RunRecord[]>([])
   const [config, setConfig] = useState<Config | null>(null)
   const [status, setStatus] = useState<StatusResponse>({ is_running: false, is_paused: false, active_run_id: null, next_run_at: null })
@@ -60,9 +64,10 @@ export default function App() {
   async function handleRun() {
     setTriggering(true)
     try {
-      // Notion creds (if any) come from this browser's localStorage and
-      // travel only in the request body — never persisted server-side.
-      const { run_id } = await triggerRun(readNotionFromLocalStorage())
+      // Notion creds (if any) come from this browser's localStorage,
+      // scoped to the logged-in user, and travel only in the request
+      // body — never persisted server-side.
+      const { run_id } = await triggerRun(readNotionFromLocalStorage(userId))
       fundsDismissedRef.current = false
       setStatus(s => ({ ...s, is_running: true, is_paused: false, active_run_id: run_id }))
       connect(run_id, () => {
@@ -81,7 +86,7 @@ export default function App() {
     if (!file) return
     setUploading(true)
     try {
-      const result = await uploadCsv(file, readNotionFromLocalStorage())
+      const result = await uploadCsv(file, readNotionFromLocalStorage(userId))
       if (result.run_id == null) {
         await refresh()
         alert(result.message || `CSV import complete: ${result.inserted} inserted, ${result.skipped} skipped.`)

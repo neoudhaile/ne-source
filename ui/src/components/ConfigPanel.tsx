@@ -2,20 +2,33 @@ import { useState } from 'react'
 import { X, Plus, Trash2 } from 'lucide-react'
 import { updateConfig } from '../api'
 import type { Config } from '../types'
+import { useAuth } from '../hooks/useAuth'
 
 // Phase 9 — Notion creds live in browser localStorage and travel only in
 // the run-trigger request body. They are NEVER sent to /api/config (no
 // server-side storage of secrets).
-export const NOTION_API_KEY_LS = 'nesource.notion.apiKey'
-export const NOTION_DB_ID_LS = 'nesource.notion.databaseId'
+//
+// Keys are scoped by logged-in user_id so that switching accounts in the
+// SAME browser keeps each account's creds isolated:
+//     nesource.notion.apiKey:1     ← neoud's
+//     nesource.notion.apiKey:3     ← rigel's
+const NOTION_API_KEY_LS_PREFIX = 'nesource.notion.apiKey'
+const NOTION_DB_ID_LS_PREFIX = 'nesource.notion.databaseId'
 
-export function readNotionFromLocalStorage(): {
+function apiKeyLS(userId: number | string): string {
+  return `${NOTION_API_KEY_LS_PREFIX}:${userId}`
+}
+function dbIdLS(userId: number | string): string {
+  return `${NOTION_DB_ID_LS_PREFIX}:${userId}`
+}
+
+export function readNotionFromLocalStorage(userId: number | string): {
   notion_api_key?: string
   notion_database_id?: string
 } {
   if (typeof window === 'undefined') return {}
-  const k = window.localStorage.getItem(NOTION_API_KEY_LS) || ''
-  const d = window.localStorage.getItem(NOTION_DB_ID_LS) || ''
+  const k = window.localStorage.getItem(apiKeyLS(userId)) || ''
+  const d = window.localStorage.getItem(dbIdLS(userId)) || ''
   return {
     notion_api_key: k || undefined,
     notion_database_id: d || undefined,
@@ -27,6 +40,10 @@ export function ConfigPanel({ config, onClose, onSave }: {
   onClose: () => void
   onSave: (c: Config) => void
 }) {
+  const { user } = useAuth()
+  // ConfigPanel only renders inside AuthGate, so user is non-null here.
+  const userId = user!.id
+
   const [industries, setIndustries] = useState<string[]>(config.industries)
   const [cities, setCities] = useState<string[]>(config.cities)
   const [minReviews, setMinReviews] = useState(config.min_reviews)
@@ -37,12 +54,14 @@ export function ConfigPanel({ config, onClose, onSave }: {
   const [newCity, setNewCity] = useState('')
   const [saving, setSaving] = useState(false)
 
-  // Notion creds — initialized from localStorage; persisted there on Save.
+  // Notion creds — initialized from THIS user's namespaced localStorage;
+  // persisted back there on Save. Other users' creds in this browser are
+  // untouched (different localStorage keys).
   const [notionApiKey, setNotionApiKey] = useState<string>(
-    () => (typeof window !== 'undefined' && window.localStorage.getItem(NOTION_API_KEY_LS)) || ''
+    () => (typeof window !== 'undefined' && window.localStorage.getItem(apiKeyLS(userId))) || ''
   )
   const [notionDbId, setNotionDbId] = useState<string>(
-    () => (typeof window !== 'undefined' && window.localStorage.getItem(NOTION_DB_ID_LS)) || ''
+    () => (typeof window !== 'undefined' && window.localStorage.getItem(dbIdLS(userId))) || ''
   )
   const [showApiKey, setShowApiKey] = useState(false)
 
@@ -57,11 +76,12 @@ export function ConfigPanel({ config, onClose, onSave }: {
         geo_radius_miles: geoRadius,
         max_leads_per_run: maxLeads,
       })
-      // Persist Notion creds ONLY to localStorage. Never sent to the server.
-      if (notionApiKey) window.localStorage.setItem(NOTION_API_KEY_LS, notionApiKey)
-      else window.localStorage.removeItem(NOTION_API_KEY_LS)
-      if (notionDbId) window.localStorage.setItem(NOTION_DB_ID_LS, notionDbId)
-      else window.localStorage.removeItem(NOTION_DB_ID_LS)
+      // Persist Notion creds ONLY to localStorage under THIS user's keys.
+      // Never sent to the server.
+      if (notionApiKey) window.localStorage.setItem(apiKeyLS(userId), notionApiKey)
+      else window.localStorage.removeItem(apiKeyLS(userId))
+      if (notionDbId) window.localStorage.setItem(dbIdLS(userId), notionDbId)
+      else window.localStorage.removeItem(dbIdLS(userId))
       onSave(updated)
       onClose()
     } finally {
@@ -147,11 +167,12 @@ export function ConfigPanel({ config, onClose, onSave }: {
             </div>
           </div>
 
-          {/* Notion Export — browser-local, never persisted server-side */}
+          {/* Notion Export — browser-local, scoped to this account, never persisted server-side */}
           <div>
             <h3 className="text-gray-300 font-medium mb-2 text-sm">Notion Export</h3>
             <p className="text-xs text-gray-500 mb-3 leading-snug">
-              Stored only in <span className="text-gray-400">this browser's</span> localStorage.
+              Stored only in <span className="text-gray-400">this browser's localStorage, scoped to your account</span>.
+              Another user logging in here keeps their own creds separately.
               Sent only during a Run, used in memory, never written to the server's database or logs.
               Leave blank to skip Notion export entirely.
             </p>

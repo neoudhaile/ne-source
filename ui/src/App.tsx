@@ -32,7 +32,7 @@ export default function App() {
   const [fundsAlert, setFundsAlert] = useState<PipelineEvent | null>(null)
   const fundsDismissedRef = useRef(false)
 
-  const { events, isRunning, connect, activeRunIdRef } = usePipelineSocket()
+  const { events, isRunning, connect } = usePipelineSocket()
   const { height: panelHeight, onMouseDown: onDragStart } = useDragResize(360, 80, 700)
 
   const refresh = useCallback(async () => {

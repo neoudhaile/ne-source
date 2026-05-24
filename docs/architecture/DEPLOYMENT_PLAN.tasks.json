@@ -2,7 +2,7 @@
   "planPath": "docs/architecture/DEPLOYMENT_PLAN.md",
   "title": "Ne'Source production deployment",
   "branch": "docs/deployment-plan",
-  "lastUpdated": "2026-05-24T21:25:00Z",
+  "lastUpdated": "2026-05-24T21:38:00Z",
   "statusLegend": {
     "pending": "Not started.",
     "in_progress": "Currently being executed.",
@@ -301,7 +301,7 @@
     {
       "id": 7,
       "name": "CI/CD wiring (GitHub Actions)",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "Push to main triggers GitHub Actions build + deploy; a trivial change is visible on source.neoud.net.",
       "blocks": [
         8,

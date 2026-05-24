@@ -2,7 +2,7 @@
   "planPath": "docs/architecture/DEPLOYMENT_PLAN.md",
   "title": "Ne'Source production deployment",
   "branch": "docs/deployment-plan",
-  "lastUpdated": "2026-05-23T21:05:00Z",
+  "lastUpdated": "2026-05-24T18:33:00Z",
   "statusLegend": {
     "pending": "Not started.",
     "in_progress": "Currently being executed.",
@@ -344,7 +344,7 @@
     {
       "id": 8,
       "name": "Authentication (per-user accounts)",
-      "status": "pending",
+      "status": "completed",
       "deliverable": "App reachable only after per-user app login (HTTP-only session cookie); /api/health (unauth) added; deploy guard switched to /api/health; temp nginx gate removed.",
       "blocks": [
         9

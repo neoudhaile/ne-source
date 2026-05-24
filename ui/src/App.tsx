@@ -18,7 +18,10 @@ export default function App() {
   const userId = user!.id
   const [runs, setRuns] = useState<RunRecord[]>([])
   const [config, setConfig] = useState<Config | null>(null)
-  const [status, setStatus] = useState<StatusResponse>({ is_running: false, is_paused: false, active_run_id: null, next_run_at: null })
+  const [status, setStatus] = useState<StatusResponse>({ active_runs: [], next_run_at: null })
+  // Phase 10: each browser tab tracks ONE run (the one it triggered).
+  // Reconnect after a page refresh picks the first server-side active run.
+  const [currentRunId, setCurrentRunId] = useState<number | null>(null)
   const [showHistory, setShowHistory] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
   const [showLeads, setShowLeads] = useState(false)
@@ -42,24 +45,28 @@ export default function App() {
   useEffect(() => { refresh() }, [refresh])
 
   useEffect(() => {
-    if (!status.is_running || status.active_run_id == null) return
-    if (activeRunIdRef.current === status.active_run_id) return
-
-    connect(status.active_run_id, () => {
-      setStatus(s => ({ ...s, is_running: false, is_paused: false, active_run_id: null }))
+    // If this tab is already tracking a run, leave it alone.
+    if (currentRunId != null) return
+    // Otherwise, if the server says THIS user has an in-flight run we
+    // don't know about (e.g. after a page refresh), latch onto the first.
+    if (status.active_runs.length === 0) return
+    const run = status.active_runs[0]
+    setCurrentRunId(run.run_id)
+    connect(run.run_id, () => {
+      setCurrentRunId(null)
       refresh()
     }, false)
-  }, [status.is_running, status.active_run_id, connect, refresh, activeRunIdRef])
+  }, [status.active_runs, currentRunId, connect, refresh])
 
   useEffect(() => {
     if (fundsDismissedRef.current) return
     if (fundsAlert) return
     const fundsEvent = events.find(e => e.type === 'insufficient_funds')
-    if (fundsEvent) {
+    if (fundsEvent && currentRunId != null) {
       setFundsAlert(fundsEvent)
-      pauseRun().then(() => setStatus(s => ({ ...s, is_paused: true }))).catch(() => {})
+      pauseRun(currentRunId).then(s => setStatus(s)).catch(() => {})
     }
-  }, [events, fundsAlert])
+  }, [events, fundsAlert, currentRunId])
 
   async function handleRun() {
     setTriggering(true)
@@ -69,11 +76,12 @@ export default function App() {
       // body — never persisted server-side.
       const { run_id } = await triggerRun(readNotionFromLocalStorage(userId))
       fundsDismissedRef.current = false
-      setStatus(s => ({ ...s, is_running: true, is_paused: false, active_run_id: run_id }))
+      setCurrentRunId(run_id)
       connect(run_id, () => {
-        setStatus(s => ({ ...s, is_running: false, is_paused: false, active_run_id: null }))
+        setCurrentRunId(null)
         refresh()
       })
+      refresh()
     } catch (e: unknown) {
       alert(e instanceof Error ? e.message : 'Failed to start run')
     } finally {
@@ -94,11 +102,12 @@ export default function App() {
       }
       // Connect to WebSocket for real-time enrichment progress
       fundsDismissedRef.current = false
-      setStatus(s => ({ ...s, is_running: true, is_paused: false, active_run_id: result.run_id }))
+      setCurrentRunId(result.run_id)
       connect(result.run_id, () => {
-        setStatus(s => ({ ...s, is_running: false, is_paused: false, active_run_id: null }))
+        setCurrentRunId(null)
         refresh()
       })
+      refresh()
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'CSV upload failed')
     } finally {
@@ -108,9 +117,12 @@ export default function App() {
   }
 
   async function handlePauseToggle() {
+    if (currentRunId == null) return
     setTogglingPause(true)
     try {
-      const nextStatus = status.is_paused ? await resumeRun() : await pauseRun()
+      const nextStatus = paused
+        ? await resumeRun(currentRunId)
+        : await pauseRun(currentRunId)
       setStatus(nextStatus)
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Failed to update run state')
@@ -119,8 +131,13 @@ export default function App() {
     }
   }
 
-  const running = isRunning || status.is_running
-  const paused = status.is_running && status.is_paused
+  // Phase 10 derived state: `running` and `paused` track THIS tab's run.
+  const myRun = currentRunId != null
+    ? status.active_runs.find(r => r.run_id === currentRunId)
+    : undefined
+  const running = isRunning || currentRunId != null
+  const paused = !!myRun?.is_paused
+  const otherActiveCount = status.active_runs.filter(r => r.run_id !== currentRunId).length
   const progress = (() => {
     const last = [...events].reverse().find(e => e.type === 'progress' || e.type === 'search')
     if (!last) return null
@@ -135,7 +152,8 @@ export default function App() {
     )
     if (running) return (
       <span className="flex items-center gap-1.5 text-blue-400 text-sm">
-        <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse inline-block" /> Running
+        <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse inline-block" />
+        Running{otherActiveCount > 0 ? ` · +${otherActiveCount} more` : ''}
       </span>
     )
     const lastDone = events.findLast((e: PipelineEvent) => e.type === 'done')
@@ -242,7 +260,7 @@ export default function App() {
         <div className="flex flex-col min-h-0">
           <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 font-semibold">Leads</div>
           <div className="flex-1 min-h-0">
-            <LeadsTable events={events} runId={status.active_run_id} />
+            <LeadsTable events={events} runId={currentRunId} />
           </div>
         </div>
       </div>
@@ -319,7 +337,9 @@ export default function App() {
                 onClick={() => {
                   fundsDismissedRef.current = true
                   setFundsAlert(null)
-                  resumeRun().then(() => setStatus(s => ({ ...s, is_paused: false }))).catch(() => {})
+                  if (currentRunId != null) {
+                    resumeRun(currentRunId).then(s => setStatus(s)).catch(() => {})
+                  }
                 }}
                 className="px-6 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg transition-colors"
               >

@@ -20,10 +20,11 @@ from api.db_queries import (
     get_run_owner,
 )
 from api.models import (
-    RunRecord, StatsResponse, StatusResponse,
+    RunRecord, StatsResponse, StatusResponse, ActiveRunInfo,
     ConfigPayload, TriggerResponse
 )
 import api.pipeline_runner as runner
+from api.pipeline_runner import ConcurrencyLimitError
 from api import auth
 from api.auth import get_current_user, get_current_user_ws, LoginRequest, UserResponse
 
@@ -43,21 +44,13 @@ app.add_middleware(
     allow_headers=['*'],
 )
 
-def _assert_owns_active_run(user_id: int) -> int:
-    """Validate that the in-flight runner.active_run_id belongs to user_id.
-    Returns the run_id. Raises 409 if no run active; 404 if active run is
-    owned by someone else (don't leak its existence)."""
-    rid = runner.active_run_id
-    if rid is None:
-        raise HTTPException(status_code=409, detail='No run is in progress')
-    conn = get_connection()
-    try:
-        owner = get_run_owner(conn, rid)
-    finally:
-        conn.close()
-    if owner is None or owner != user_id:
-        raise HTTPException(status_code=404, detail='No run is in progress')
-    return rid
+def _owned_active_run(run_id: int, user_id: int) -> dict:
+    """Return runner.active_runs[run_id] iff owned by user_id; else 404.
+    Use this for per-run pause/resume calls in Phase 10."""
+    entry = runner.active_runs.get(run_id)
+    if entry is None or entry['user_id'] != user_id:
+        raise HTTPException(status_code=404, detail='No such active run')
+    return entry
 
 
 def _get_next_run_at() -> str | None:
@@ -77,11 +70,10 @@ def _get_next_run_at() -> str | None:
 
 @app.get('/api/health')
 def health():
-    """Auth-exempt liveness probe (used by the CI deploy guard).
-    Phase 10 swaps the body to {'ok': True, 'active_runs': len(runner.active_runs)}."""
+    """Auth-exempt liveness probe (used by the CI deploy guard)."""
     return {
         'ok': True,
-        'active_runs': int(getattr(runner, 'is_running', False)),
+        'active_runs': len(runner.active_runs),
     }
 
 
@@ -129,16 +121,17 @@ async def trigger_run(
     body: TriggerRunBody | None = None,
     user: dict = Depends(get_current_user),
 ):
-    if runner.is_running:
-        # Phase 10 will allow parallel runs; for now still single-pipeline-at-a-time.
-        raise HTTPException(status_code=409, detail='A run is already in progress')
     notion_api_key = body.notion_api_key if body else None
     notion_database_id = body.notion_database_id if body else None
-    run_id = await runner.start_run(
-        user_id=user['id'],
-        notion_api_key=notion_api_key,
-        notion_database_id=notion_database_id,
-    )
+    try:
+        run_id = await runner.start_run(
+            user_id=user['id'],
+            notion_api_key=notion_api_key,
+            notion_database_id=notion_database_id,
+        )
+    except ConcurrencyLimitError as e:
+        # Phase 10: 429 (vs 409) — temporary backpressure, not a conflict.
+        raise HTTPException(status_code=429, detail=str(e))
     return TriggerResponse(run_id=run_id)
 
 
@@ -361,39 +354,34 @@ def stats(user: dict = Depends(get_current_user)):
 
 @app.get('/api/status', response_model=StatusResponse)
 def status(user: dict = Depends(get_current_user)):
-    """Per-user status view: only surfaces the active run if this user owns it."""
-    rid = runner.active_run_id
-    next_at = _get_next_run_at()
-    if rid is None:
-        return StatusResponse(is_running=False, is_paused=False, active_run_id=None, next_run_at=next_at)
-    conn = get_connection()
-    try:
-        owner = get_run_owner(conn, rid)
-    finally:
-        conn.close()
-    if owner != user['id']:
-        # Don't leak that someone else has a run going.
-        return StatusResponse(is_running=False, is_paused=False, active_run_id=None, next_run_at=next_at)
-    return StatusResponse(
-        is_running=runner.is_running,
-        is_paused=runner.is_paused,
-        active_run_id=rid,
-        next_run_at=next_at,
-    )
+    """Per-user status view: returns the list of THIS user's active runs.
+    Other users' runs are not surfaced. Phase 10."""
+    me = user['id']
+    runs = [
+        ActiveRunInfo(
+            run_id=rid,
+            user_id=entry['user_id'],
+            started_at=entry['started_at'],
+            is_paused=entry['is_paused'],
+        )
+        for rid, entry in runner.active_runs.items()
+        if entry['user_id'] == me
+    ]
+    return StatusResponse(active_runs=runs, next_run_at=_get_next_run_at())
 
 
-@app.post('/api/runs/pause', response_model=StatusResponse)
-def pause_run(user: dict = Depends(get_current_user)):
-    _assert_owns_active_run(user['id'])
-    if not runner.pause_run():
+@app.post('/api/runs/{run_id}/pause', response_model=StatusResponse)
+def pause_run(run_id: int, user: dict = Depends(get_current_user)):
+    _owned_active_run(run_id, user['id'])
+    if not runner.pause_run(run_id):
         raise HTTPException(status_code=409, detail='Run is already paused')
     return status(user=user)
 
 
-@app.post('/api/runs/resume', response_model=StatusResponse)
-def resume_run(user: dict = Depends(get_current_user)):
-    _assert_owns_active_run(user['id'])
-    if not runner.resume_run():
+@app.post('/api/runs/{run_id}/resume', response_model=StatusResponse)
+def resume_run(run_id: int, user: dict = Depends(get_current_user)):
+    _owned_active_run(run_id, user['id'])
+    if not runner.resume_run(run_id):
         raise HTTPException(status_code=409, detail='Run is not paused')
     return status(user=user)
 
@@ -544,21 +532,13 @@ async def ws_run(websocket: WebSocket, run_id: int):
         await websocket.close(code=1008)
         return
 
-    # Phase 9: subscriber must OWN this run (or its queue isn't theirs to read).
-    # No admin override — strict per-user tenancy.
-    conn = get_connection()
-    try:
-        owner = get_run_owner(conn, run_id)
-    finally:
-        conn.close()
-    if owner is None or owner != auth_user['id']:
+    # Phase 10: subscriber must own the run; the run must still be active.
+    # active_runs[run_id]['user_id'] is the ownership truth (no DB roundtrip).
+    entry = runner.active_runs.get(run_id)
+    if entry is None or entry['user_id'] != auth_user['id']:
         await websocket.close(code=1008)
         return
-
-    queue = runner.active_queues.get(run_id)
-    if queue is None:
-        await websocket.close(code=1008)
-        return
+    queue = entry['queue']
 
     async def keepalive():
         while True:

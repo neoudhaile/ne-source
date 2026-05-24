@@ -43,14 +43,14 @@ export async function getStatus(): Promise<StatusResponse> {
   return res.json()
 }
 
-export async function pauseRun(): Promise<StatusResponse> {
-  const res = await fetch('/api/runs/pause', { method: 'POST', credentials: 'include' })
+export async function pauseRun(runId: number): Promise<StatusResponse> {
+  const res = await fetch(`/api/runs/${runId}/pause`, { method: 'POST', credentials: 'include' })
   if (!res.ok) throw new Error(await res.text())
   return res.json()
 }
 
-export async function resumeRun(): Promise<StatusResponse> {
-  const res = await fetch('/api/runs/resume', { method: 'POST', credentials: 'include' })
+export async function resumeRun(runId: number): Promise<StatusResponse> {
+  const res = await fetch(`/api/runs/${runId}/resume`, { method: 'POST', credentials: 'include' })
   if (!res.ok) throw new Error(await res.text())
   return res.json()
 }

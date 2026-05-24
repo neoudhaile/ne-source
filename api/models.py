@@ -36,10 +36,18 @@ class StatsResponse(BaseModel):
     by_ownership_type: list[OwnershipCount]
 
 
-class StatusResponse(BaseModel):
-    is_running: bool
+class ActiveRunInfo(BaseModel):
+    """One in-flight pipeline run, filtered to the requesting user."""
+    run_id: int
+    user_id: int
+    started_at: datetime
     is_paused: bool = False
-    active_run_id: Optional[int] = None
+
+
+class StatusResponse(BaseModel):
+    """Phase 10: per-user view of in-flight runs. Empty list means nothing
+    is running FOR THIS USER (other users' runs are hidden)."""
+    active_runs: list[ActiveRunInfo] = []
     next_run_at: Optional[str] = None
 
 

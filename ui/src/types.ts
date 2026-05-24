@@ -84,10 +84,18 @@ export interface Config {
   max_leads_per_run: number
 }
 
-export interface StatusResponse {
-  is_running: boolean
+export interface ActiveRun {
+  run_id: number
+  user_id: number
+  started_at: string
   is_paused: boolean
-  active_run_id: number | null
+}
+
+// Phase 10: per-user view of in-flight runs (filtered server-side).
+// Empty list means nothing is running for THIS user. Other users' runs
+// in this single uvicorn worker are not surfaced here.
+export interface StatusResponse {
+  active_runs: ActiveRun[]
   next_run_at: string | null
 }
 

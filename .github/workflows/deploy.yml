@@ -83,5 +83,8 @@ jobs:
           fi
           sudo systemctl restart nesource-api
           sleep 3
-          curl -fsS --unix-socket /run/nesource-api/api.sock http://x/api/status >/dev/null
+          # /api/status requires auth post-Phase 8 (401 → curl -f exits non-zero
+          # → false-positive deploy failure). /api/health is the auth-exempt
+          # probe meant for this; same socket round-trip, same liveness signal.
+          curl -fsS --unix-socket /run/nesource-api/api.sock http://x/api/health >/dev/null
           EOF

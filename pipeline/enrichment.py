@@ -59,6 +59,7 @@ STEP_NAMES = {
     'google_places': 'Google Places',
     'google_maps': 'Google Maps URL',
     'domain_recovery': 'Domain recovery',
+    'tavily_research': 'Tavily research',
     'openmart_company': 'Openmart company enrich',
     'hunter': 'Hunter.io',
     'apollo': 'Apollo',
@@ -75,6 +76,7 @@ STEP_SKIP_REASONS = {
     'google_places': 'No company/address data available for place matching, or no place match found.',
     'google_maps': 'No real Google place ID available.',
     'domain_recovery': 'Lead already has a website, or no recovery providers configured.',
+    'tavily_research': 'Tavily research skipped — lead already has verified website + truthful owner contact.',
     'openmart_company': 'No website or social profile available for Openmart company enrich.',
     'hunter': 'No website/domain available for owner-contact lookup.',
     'apollo': 'No usable owner/company context remained for people matching.',
@@ -680,6 +682,164 @@ def _step_domain_recovery(lead: dict, enriched: dict, meta: dict) -> float:
     else:
         meta['__skip_reason'] = 'No verified website/domain found; no business-domain candidates returned.'
     return 0.0
+
+
+# ── Step: Tavily research ──────────────────────────────────────────────────
+
+TAVILY_RESEARCH_COST_PER_CALL = 0.011  # 1 Tavily /search + 1 Haiku extract
+
+
+def _step_tavily_research(lead: dict, enriched: dict, meta: dict) -> float:
+    """Tavily-driven aggregator research for leads the structured pipeline
+    cannot complete.
+
+    Fires when, after domain recovery, the lead still lacks any of:
+      - a verified website,
+      - a grounded owner_name,
+      - any owner contact (email or phone).
+
+    For long-tail SMBs the aggregator surface (LinkedIn, RocketReach,
+    Datanyze, prospeo.io, Yelp Business, local news) frequently names the
+    owner and lists contact info that Apollo/Hunter don't index.
+
+    Each extracted field is verified against the lead's distinctive tokens
+    before being merged — same name-centric gate the domain-recovery
+    verifier uses. Owner name is only promoted when the title indicates
+    senior decision-making (Owner / Founder / CEO / President / Partner);
+    junior titles are dropped to avoid wasting sales calls on the wrong
+    contact.
+    """
+    if not _paid_provider_available():
+        meta['__skip_reason'] = 'Tavily research skipped — no Orthogonal API key.'
+        return 0.0
+
+    company = _value(lead, enriched, 'company')
+    if not company:
+        meta['__skip_reason'] = 'Tavily research skipped — no company name.'
+        return 0.0
+
+    has_verified_website = bool(_value(lead, enriched, 'website'))
+    has_owner_name = bool(_value(lead, enriched, 'owner_name'))
+    has_owner_contact = bool(
+        _value(lead, enriched, 'owner_email')
+        or _value(lead, enriched, 'owner_phone')
+    )
+
+    # Trigger: lead is incomplete on any axis Tavily can help with.
+    if has_verified_website and has_owner_name and has_owner_contact:
+        meta['__skip_reason'] = (
+            'Tavily research skipped — verified website + owner_name + owner contact already filled.'
+        )
+        return 0.0
+
+    from pipeline.tavily_research import research as _tavily_research
+    from pipeline.tavily_research import TavilyAPIError
+    try:
+        result = _tavily_research(
+            company,
+            city=_value(lead, enriched, 'city'),
+            state=_value(lead, enriched, 'state'),
+            address=_value(lead, enriched, 'address'),
+        )
+    except TavilyAPIError as exc:
+        # No charge for failed calls — Orthogonal rejected the request
+        # (credit exhaustion, network error, etc.). Surface it for diagnostics.
+        meta['tavily_research'] = {
+            'source': 'tavily_research',
+            'found_anything': False,
+            'error': str(exc),
+        }
+        meta['__skip_reason'] = f'Tavily call failed: {str(exc)[:200]}'
+        return 0.0
+
+    # Always record what we found (or didn't) for diagnostics.
+    meta['tavily_research'] = {
+        'source': 'tavily_research',
+        'found_anything': result.found_anything,
+        'sources': result.sources,
+        'signals': result.signals,
+        'raw_extract': result.raw_extract,
+    }
+
+    if not result.found_anything:
+        meta['__skip_reason'] = (
+            'Tavily ran but extracted no usable fields (no aggregator coverage, or '
+            'results were about a different company).'
+        )
+        return TAVILY_RESEARCH_COST_PER_CALL
+
+    # Name-centric gate: require the company's distinctive tokens to appear
+    # in the snippets the extract came from. Otherwise the snippets were
+    # about a different company with a similar name.
+    if result.signals.get('name_in_results') is False:
+        meta['__skip_reason'] = (
+            'Tavily results did not contain the company\'s distinctive tokens — '
+            'extract dropped to avoid wrong-company contamination.'
+        )
+        return TAVILY_RESEARCH_COST_PER_CALL
+
+    # Owner name + title: only promote when seniority is real (owner / CEO /
+    # president / founder / partner). The signals dict already scored this.
+    seniority = int(result.signals.get('owner_title_seniority') or 0)
+
+    filled = []
+    if result.owner_name and not has_owner_name and seniority >= 2:
+        enriched['owner_name'] = result.owner_name
+        meta['owner_name'] = {
+            'source': 'tavily_research',
+            'title': result.owner_title,
+            'seniority': seniority,
+        }
+        filled.append('owner_name')
+
+    if result.owner_email and not _value(lead, enriched, 'owner_email'):
+        if not result.signals.get('owner_email_generic'):
+            enriched['owner_email'] = result.owner_email
+            meta['owner_email'] = {'source': 'tavily_research'}
+            filled.append('owner_email')
+
+    if result.owner_phone and not _value(lead, enriched, 'owner_phone'):
+        enriched['owner_phone'] = result.owner_phone
+        meta['owner_phone'] = {'source': 'tavily_research'}
+        filled.append('owner_phone')
+
+    # Website: Tavily often surfaces the real homepage when our SERP
+    # collector missed it (e.g. pacmech.com when mechanical→domain match
+    # gave us the wrong company). Only accept if the verifier signals
+    # confirm the domain carries the company's distinctive token.
+    if (
+        result.website
+        and not has_verified_website
+        and result.signals.get('website_domain_carries_name')
+    ):
+        enriched['website'] = result.website
+        meta['website'] = {
+            'source': 'tavily_research',
+            'confidence': 'verified',
+            'signals': result.signals.get('website_signals') or {},
+        }
+        filled.append('website')
+
+    # Lightweight company-evidence fields — useful for sales prep but never
+    # critical. Address goes through normalization downstream; description
+    # only fills when missing.
+    if result.address and not _value(lead, enriched, 'address'):
+        enriched['address'] = result.address
+        meta['address'] = {'source': 'tavily_research'}
+        filled.append('address')
+
+    if result.company_description and not _value(lead, enriched, 'company_description'):
+        enriched['company_description'] = result.company_description
+        meta['company_description'] = {'source': 'tavily_research'}
+        filled.append('company_description')
+
+    if not filled:
+        meta['__skip_reason'] = (
+            f'Tavily returned data but every field failed verification or was '
+            f'already populated (extract={result.raw_extract}).'
+        )
+
+    return TAVILY_RESEARCH_COST_PER_CALL
 
 
 # ── Step: Openmart company enrichment ───────────────────────────────────────
@@ -2111,6 +2271,7 @@ _STEP_FN_NAMES = {
     'google_places':     '_step_google_places',
     'google_maps':       '_step_google_maps',
     'domain_recovery':   '_step_domain_recovery',
+    'tavily_research':   '_step_tavily_research',
     'openmart_company':  '_step_openmart_company',
     'hunter':            '_step_hunter',
     'apollo':            '_step_apollo',
@@ -2125,6 +2286,9 @@ _STEP_FN_NAMES = {
 
 STAGE_1 = ['google_places', 'google_maps']
 STAGE_2 = ['domain_recovery']
+# Tavily research runs between domain recovery and scrape so any website it
+# finds can flow into scrape and the downstream people-data APIs.
+STAGE_2_5 = ['tavily_research']
 STAGE_3 = ['scrape_website']
 STAGE_4 = ['openmart_company', 'apollo', 'hunter']
 STAGE_5 = ['sixtyfour']
@@ -2134,7 +2298,7 @@ STAGE_7 = ['scrape_reviews', 'company_fallback', 'claude_failsafe']
 # Backward compat alias so existing imports still work.
 STEPS = [
     (k, globals()[_STEP_FN_NAMES[k]])
-    for k in STAGE_1 + STAGE_2 + STAGE_3 + STAGE_4 + STAGE_5 + STAGE_6 + STAGE_7
+    for k in STAGE_1 + STAGE_2 + STAGE_2_5 + STAGE_3 + STAGE_4 + STAGE_5 + STAGE_6 + STAGE_7
 ]
 
 
@@ -2288,6 +2452,13 @@ def enrich_lead(lead_id: int, emit=None, wait_if_paused=None) -> dict:
 
     # Stage 2: recover missing website/domain before scrape and owner lookups
     for step_key in STAGE_2:
+        _pause_check()
+        total_cost += _run_step(step_key, lead, enriched, meta, emit, company)
+
+    # Stage 2.5: Tavily research — last resort for website-less leads and
+    # owner-contact gaps before the paid people-data APIs run. Findings flow
+    # into the scrape + Hunter/Apollo stages that follow.
+    for step_key in STAGE_2_5:
         _pause_check()
         total_cost += _run_step(step_key, lead, enriched, meta, emit, company)
 

@@ -95,16 +95,21 @@ def test_orth_skill_preferred_when_configured():
     fake_orth = MagicMock(return_value=['https://acme.com'])
     fake_cse = MagicMock(return_value=['https://wrong.com'])
     # No GOOGLE_CSE_API_KEY in env → CSE is not in the source list and must
-    # never be called, even though _cse_search is patched.
+    # never be called, even though _cse_search is patched. State='CA' + page
+    # mentioning 'CA' supplies the locational signal the tightened verifier
+    # needs alongside name + domain_carries_name to verify.
     with patch.dict('os.environ', {'ORTH_FIND_WEBSITE_PATH': '/search/web'}, clear=False), \
          patch.object(mod, '_openmart_search', return_value=[]), \
          patch.object(mod, '_orth_search', fake_orth), \
          patch.object(mod, '_cse_search', fake_cse), \
-         patch.object(mod, '_fetch_page_text', return_value='About Acme — we ship.'):
-        url = mod.find_company_website('Acme')
+         patch.object(mod, '_fetch_page_text', return_value='About Acme — we ship from CA.'):
+        url = mod.find_company_website('Acme', state='CA')
 
     assert url == 'https://acme.com'
-    fake_orth.assert_called_once()
+    # State='CA' yields multiple query variants; Orth is the only configured
+    # SERP source so it gets called once per variant. The point is that CSE
+    # is never reached.
+    assert fake_orth.call_count >= 1
     fake_cse.assert_not_called()
 
 
@@ -306,6 +311,119 @@ def test_verify_candidates_tentative_name_only_no_strong_confirmer():
 
     assert verified == [] and rejected == []
     assert len(tentative) == 1 and tentative[0].signals['name_in_content'] is True
+
+
+def test_verify_candidates_domain_only_no_location_is_tentative():
+    """Name in page + brand in domain but NO location hit → tentative.
+
+    This is the franchise / sibling-brand case: 'Winwater Works' is the
+    brand of dozens of franchise sites. Without an address, phone, or
+    location signal we can't tell which one belongs to the lead, so the
+    candidate must NOT verify — surface for human review instead.
+    """
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://lincolnwinwater.com', canonical_url='https://lincolnwinwater.com',
+        provider='openmart', search_rank=0,
+    )
+    page = 'Lincoln Winwater serves the heartland. Wholesale plumbing distribution.'
+    with patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        verified, tentative, rejected = mod._verify_candidates(
+            [cand],
+            company='Orange County Winwater Works',
+            address='1617 E Ball Rd', city='Anaheim', state='California',
+            zipcode='92805', company_phone=None, company_linkedin=None,
+        )
+
+    assert verified == []
+    assert rejected == []
+    assert len(tentative) == 1
+    assert tentative[0].signals['name_in_content'] is True
+    assert tentative[0].signals['domain_carries_name'] is True
+    assert not tentative[0].signals['address_match']
+    assert not tentative[0].signals['city_match']
+    assert not tentative[0].signals['state_match']
+
+
+def test_verify_candidates_domain_plus_state_verifies():
+    """Domain carries name AND a locational signal (state) → verified."""
+    import pipeline.google_search as mod
+
+    cand = mod.Candidate(
+        url='https://acmeparts.com', canonical_url='https://acmeparts.com',
+        provider='google_cse', search_rank=0,
+    )
+    page = 'ACME Parts — serving California businesses since 1985.'
+    with patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        verified, tentative, rejected = mod._verify_candidates(
+            [cand],
+            company='ACME Industrial',
+            city=None, state='California', zipcode=None,
+            address=None, company_phone=None, company_linkedin=None,
+        )
+
+    assert len(verified) == 1
+    assert tentative == [] and rejected == []
+    assert verified[0].signals['domain_carries_name'] is True
+    assert verified[0].signals['state_match'] is True
+
+
+def test_verify_url_verified_when_address_matches():
+    """verify_url() is the single-URL entry point — Google Maps, manual,
+    anything outside the SERP collector. Verified when name + address match.
+    The URL is canonicalized (scheme + host only), matching the verifier."""
+    import pipeline.google_search as mod
+
+    page = 'ACME Industrial — 1234 Industrial Way, Carson, CA 90745.'
+    with patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        result = mod.verify_url(
+            'https://acme.example/about',
+            company='ACME Industrial',
+            address='1234 Industrial Way', city='Carson', state='CA',
+            provider='google_places',
+        )
+
+    assert result.confidence == 'verified'
+    assert result.url == 'https://acme.example'
+    assert result.provider == 'google_places'
+    assert result.signals['address_match'] is True
+
+
+def test_verify_url_tentative_when_only_domain_matches():
+    """verify_url() returns tentative when the only positive signal is
+    domain_carries_name with no location backup — same conservative rule
+    as the main verifier. Caller should not promote without review."""
+    import pipeline.google_search as mod
+
+    page = 'Lincoln Winwater serves the heartland.'
+    with patch.object(mod, '_fetch_page_text', return_value=page.lower()):
+        result = mod.verify_url(
+            'https://lincolnwinwater.com',
+            company='Orange County Winwater Works',
+            city='Anaheim', state='California', zipcode='92805',
+            provider='google_places',
+        )
+
+    assert result.confidence == 'tentative'
+    assert result.url is None
+    assert result.tentative_url == 'https://lincolnwinwater.com'
+
+
+def test_verify_url_none_when_name_missing():
+    """No distinctive token in page → confidence='none'."""
+    import pipeline.google_search as mod
+
+    with patch.object(mod, '_fetch_page_text', return_value='unrelated content'):
+        result = mod.verify_url(
+            'https://other.com',
+            company='ACME Industrial',
+            city='Carson', state='CA',
+        )
+
+    assert result.confidence == 'none'
+    assert result.url is None
+    assert result.tentative_url is None
 
 
 def test_verify_candidates_rejected_no_name_match():

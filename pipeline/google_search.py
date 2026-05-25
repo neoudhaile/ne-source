@@ -509,6 +509,32 @@ def _signals_for(
     }
 
 
+def _classify_signals(signals: dict) -> str:
+    """Pure classification of a signal dict → 'verified' | 'tentative' | 'rejected'.
+
+    Rules:
+      - No distinctive company token in page → ``rejected``.
+      - Name + address_match → ``verified``.
+      - Name + phone_match → ``verified``.
+      - Name + domain_carries_name + any locational signal
+          (city / state / zipcode / linkedin) → ``verified``.
+      - Name + anything else (including domain_carries_name alone) → ``tentative``.
+
+    Why ``domain_carries_name`` alone is not enough: every franchise location
+    of a brand carries the brand in its domain. Without a location hit, we
+    cannot tell which franchise is the lead — verified would silently pick
+    a sibling. The address/phone signals do uniquely identify a location.
+    """
+    if not signals.get('name_in_content'):
+        return 'rejected'
+    if signals.get('address_match') or signals.get('phone_match'):
+        return 'verified'
+    locational = ('city_match', 'state_match', 'zipcode_match', 'linkedin_match')
+    if signals.get('domain_carries_name') and any(signals.get(s) for s in locational):
+        return 'verified'
+    return 'tentative'
+
+
 def _verify_candidates(
     candidates: list[Candidate],
     *,
@@ -526,16 +552,11 @@ def _verify_candidates(
     each carry per-candidate ``.signals``. ``rejected`` is a list of dicts
     matching the existing diagnostic shape on ``DomainRecoveryResult``.
 
-    Classification:
-      - No distinctive company token in page → rejected (``no_name_match``).
-      - Name present + any of {address_match, phone_match, domain_carries_name}
-        → verified.
-      - Name present, no strong confirmer → tentative.
+    See ``_classify_signals`` for the verified/tentative/rejected rules.
     """
     verified: list[Candidate] = []
     tentative: list[Candidate] = []
     rejected: list[dict] = []
-    strong_confirmers = ('address_match', 'phone_match', 'domain_carries_name')
 
     for cand in candidates[:DOMAIN_RECOVERY_TOP_K]:
         page = _fetch_page_text(cand.url)
@@ -558,20 +579,78 @@ def _verify_candidates(
             company_linkedin=company_linkedin,
         )
         cand.signals = signals
-        if not signals['name_in_content']:
+        verdict = _classify_signals(signals)
+        if verdict == 'rejected':
             rejected.append({
                 'provider': cand.provider,
                 'url': cand.canonical_url,
                 'reason': 'no_name_match',
                 'signals': signals,
             })
-            continue
-        if any(signals[s] for s in strong_confirmers):
+        elif verdict == 'verified':
             verified.append(cand)
         else:
             tentative.append(cand)
 
     return verified, tentative, rejected
+
+
+def verify_url(
+    url: str,
+    *,
+    company: str,
+    address: str | None = None,
+    city: str | None = None,
+    state: str | None = None,
+    zipcode: str | None = None,
+    company_phone: str | None = None,
+    company_linkedin: str | None = None,
+    provider: str = 'external',
+) -> DomainRecoveryResult:
+    """Verify a single externally-discovered URL against a lead.
+
+    Use this when a website comes from somewhere other than the domain-recovery
+    waterfall — Google Places' ``websiteUri``, a manual entry, a CRM import,
+    etc. — and you want the same name-centric classification the verifier
+    applies inside ``find_company_website_with_provider``.
+
+    Returns a ``DomainRecoveryResult`` with ``confidence`` ∈ {verified, tentative,
+    none}. On 'verified', ``url`` is set; on 'tentative', ``tentative_url`` is
+    set; on 'none', neither is. The original ``url`` and ``signals`` ride along
+    so callers can decide whether to trust, surface, or drop.
+    """
+    if not url or not company:
+        return DomainRecoveryResult()
+    canonical = _canonical(url)
+    cand = Candidate(
+        url=url,
+        canonical_url=canonical,
+        provider=provider,
+        search_rank=0,
+    )
+    verified, tentative, rejected = _verify_candidates(
+        [cand],
+        company=company,
+        address=address, city=city, state=state, zipcode=zipcode,
+        company_phone=company_phone, company_linkedin=company_linkedin,
+    )
+    if verified:
+        return DomainRecoveryResult(
+            url=verified[0].canonical_url,
+            provider=provider,
+            confidence='verified',
+            signals=verified[0].signals,
+            rejected=rejected,
+        )
+    if tentative:
+        return DomainRecoveryResult(
+            tentative_url=tentative[0].canonical_url,
+            provider=provider,
+            confidence='tentative',
+            signals=tentative[0].signals,
+            rejected=rejected,
+        )
+    return DomainRecoveryResult(rejected=rejected)
 
 
 _claude_client = None

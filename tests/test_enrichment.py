@@ -402,6 +402,7 @@ def test_emit_events_fire_for_all_steps():
     with patch.object(mod, '_step_google_places', lambda l, e, m: 0.0), \
          patch.object(mod, '_step_google_maps', lambda l, e, m: 0.0), \
          patch.object(mod, '_step_domain_recovery', lambda l, e, m: 0.0), \
+         patch.object(mod, '_step_tavily_research', lambda l, e, m: 0.0), \
          patch.object(mod, '_step_openmart_company', lambda l, e, m: 0.0), \
          patch.object(mod, '_step_hunter', lambda l, e, m: 0.0), \
          patch.object(mod, '_step_apollo', lambda l, e, m: 0.0), \
@@ -415,8 +416,9 @@ def test_emit_events_fire_for_all_steps():
 
         mod.enrich_lead(1, emit=capture_emit)
 
-    # 13 steps x 2 events each (start + done/skip) = 26 events
+    # 14 steps x 2 events each (start + done/skip) = 28 events
+    # (Tavily research added between domain recovery and scrape.)
     start_events = [e for e in events if e['type'] == 'enrich_step_start']
     end_events = [e for e in events if e['type'] in ('enrich_step_done', 'enrich_step_skip', 'enrich_step_error')]
-    assert len(start_events) == 13, f"Expected 13 start events, got {len(start_events)}"
-    assert len(end_events) == 13, f"Expected 13 end events, got {len(end_events)}"
+    assert len(start_events) == 14, f"Expected 14 start events, got {len(start_events)}"
+    assert len(end_events) == 14, f"Expected 14 end events, got {len(end_events)}"

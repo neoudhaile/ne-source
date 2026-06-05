@@ -8,12 +8,16 @@
 // Per the redesign, the four KPI cards are mapped to the data that actually
 // exists today. Prototype labels like "Cost / qualified" require aggregates
 // that aren't yet in the backend — those land in follow-up work alongside
-// the API-usage screen. The four chosen here are all honest:
+// the API-usage screen. The four chosen here are all honest, all-time totals:
 //
-//   1. Total leads      — /api/stats.total_leads
-//   2. Runs · 7d        — /api/runs filtered to last 7d
-//   3. Inserted · 7d    — sum of run.inserted over last 7d
-//   4. Spend · 7d       — sum of run.cost over last 7d (USD)
+//   1. Total leads — /api/stats.total_leads
+//   2. Runs        — len(/api/runs)
+//   3. Inserted    — sum of run.inserted across all runs on file
+//   4. Spend       — sum of run.cost across all runs on file (USD)
+//
+// All-time matches the scope of Total leads. When run volume crosses the
+// HOME_RUNS_LIMIT below we'll need a server-side aggregate endpoint instead
+// of paging through everything.
 
 import { useEffect, useMemo, useState } from 'react'
 import { theme } from '../theme'
@@ -21,8 +25,12 @@ import { Header } from '../design/Header'
 import { Btn, MicroLabel, MiniFact, LiveDot, FeedCard, type FeedEvent } from '../design/primitives'
 import { getRuns, getStats, getStatus } from '../api'
 import type { RunRecord, Stats, StatusResponse, ActiveRun } from '../types'
-import { elapsedSince, isWithinLastDays, shortDate, usd } from '../utils/format'
+import { elapsedSince, shortDate, usd } from '../utils/format'
 import type { ScreenProps } from './screen'
+
+// Big enough to cover all current users' historical runs. Move to a
+// server-side aggregate when this stops being true.
+const HOME_RUNS_LIMIT = 1000
 
 export function HomeScreen({ goto }: ScreenProps) {
   const [stats, setStats] = useState<Stats | null>(null)
@@ -32,7 +40,7 @@ export function HomeScreen({ goto }: ScreenProps) {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getStats(), getRuns(20), getStatus()])
+    Promise.all([getStats(), getRuns(HOME_RUNS_LIMIT), getStatus()])
       .then(([s, r, st]) => {
         if (cancelled) return
         setStats(s)
@@ -46,17 +54,13 @@ export function HomeScreen({ goto }: ScreenProps) {
     return () => { cancelled = true }
   }, [])
 
-  const runsLast7 = useMemo(
-    () => runs.filter(r => isWithinLastDays(r.started_at, 7)),
+  const insertedTotal = useMemo(
+    () => runs.reduce((sum, r) => sum + (r.inserted ?? 0), 0),
     [runs],
   )
-  const insertedLast7 = useMemo(
-    () => runsLast7.reduce((sum, r) => sum + (r.inserted ?? 0), 0),
-    [runsLast7],
-  )
-  const spendLast7 = useMemo(
-    () => runsLast7.reduce((sum, r) => sum + (r.cost ?? 0), 0),
-    [runsLast7],
+  const spendTotal = useMemo(
+    () => runs.reduce((sum, r) => sum + (r.cost ?? 0), 0),
+    [runs],
   )
 
   const activeRun = status.active_runs[0]
@@ -85,12 +89,12 @@ export function HomeScreen({ goto }: ScreenProps) {
           gap: 20,
         }}
       >
-        {/* KPI strip */}
+        {/* KPI strip — all-time totals. */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-          <KpiCard label="Total leads"   value={stats ? stats.total_leads.toLocaleString() : '—'} />
-          <KpiCard label="Runs · 7d"     value={String(runsLast7.length)} />
-          <KpiCard label="Inserted · 7d" value={insertedLast7.toLocaleString()} />
-          <KpiCard label="Spend · 7d"    value={usd(spendLast7)} accent />
+          <KpiCard label="Total leads" value={stats ? stats.total_leads.toLocaleString() : '—'} />
+          <KpiCard label="Runs"        value={String(runs.length)} />
+          <KpiCard label="Inserted"    value={insertedTotal.toLocaleString()} />
+          <KpiCard label="Spend"       value={usd(spendTotal)} accent />
         </div>
 
         {/* Active run + activity */}

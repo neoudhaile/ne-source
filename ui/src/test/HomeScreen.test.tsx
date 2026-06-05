@@ -77,22 +77,22 @@ describe('HomeScreen KPIs', () => {
     await waitFor(() => expect(screen.getByText('5,553')).toBeInTheDocument())
   })
 
-  it('counts only runs from the last 7 days', async () => {
+  it('counts all runs returned from /api/runs (all-time)', async () => {
     render(<HomeScreen goto={vi.fn()} {...emptyRoute} />)
-    // 3 mock runs; 2 are inside the 7d window.
-    await waitFor(() => expect(screen.getByText('2')).toBeInTheDocument())
+    // 3 mock runs total.
+    await waitFor(() => expect(screen.getByText('3')).toBeInTheDocument())
   })
 
-  it('sums inserted across last-7d runs', async () => {
+  it('sums inserted across all runs', async () => {
     render(<HomeScreen goto={vi.fn()} {...emptyRoute} />)
-    // 312 + 184 = 496
-    await waitFor(() => expect(screen.getByText('496')).toBeInTheDocument())
+    // 312 + 184 + 100 = 596
+    await waitFor(() => expect(screen.getByText('596')).toBeInTheDocument())
   })
 
-  it('sums spend across last-7d runs and formats as USD', async () => {
+  it('sums spend across all runs and formats as USD', async () => {
     render(<HomeScreen goto={vi.fn()} {...emptyRoute} />)
-    // 4.81 + 5.92 = 10.73
-    await waitFor(() => expect(screen.getByText('$10.73')).toBeInTheDocument())
+    // 4.81 + 5.92 + 2.00 = 12.73
+    await waitFor(() => expect(screen.getByText('$12.73')).toBeInTheDocument())
   })
 })
 

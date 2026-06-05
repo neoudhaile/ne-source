@@ -2,18 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'FK Grotesk';
-  src: url('/fonts/FKGroteskTrial-Thin.otf') format('opentype');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
+/* Globals — match the Linear-modern redesign tokens in src/theme.ts. */
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #08090A;
+  color: #EEF0F3;
+  font-family: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  letter-spacing: -0.1px;
+  overscroll-behavior: none;
 }
 
-@keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
-  70% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+input::placeholder {
+  color: #5D6370;
 }
 
-.node-active { animation: pulse-ring 1.5s ease-out infinite; }
+button {
+  font-family: inherit;
+}
+
+/* Scrollbars — thin dark, matches panel borders. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1F2024; border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #2B2D33; }
+
+/* Animation keyframes. Names referenced from src/theme.ts (`anim`). */
+@keyframes nsBlink  { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes nsSpin   { to { transform: rotate(360deg); } }
+@keyframes nsPulse  { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes nsFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Hover utilities used by row-style components without re-rendering on hover state. */
+.ns-row:hover  { background: #1A1B1E !important; }
+.ns-hov:hover  { background: #181A1D !important; }
+.ns-screen     { animation: nsFadeIn 180ms ease-out; }

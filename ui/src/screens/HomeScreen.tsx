@@ -67,7 +67,7 @@ export function HomeScreen({ goto }: ScreenProps) {
   const activeRunRow = activeRun ? runs.find(r => r.id === activeRun.run_id) : undefined
 
   return (
-    <div className="ns-screen" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <div className="ns-screen" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
       <Header
         breadcrumb="Acquisitions · Sourcing"
         title="Overview"

@@ -92,7 +92,7 @@ export function SettingsScreen(_props: ScreenProps) {
 
 function ScreenColumn({ children }: { children: React.ReactNode }) {
   return (
-    <div className="ns-screen" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <div className="ns-screen" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
       {children}
     </div>
   )

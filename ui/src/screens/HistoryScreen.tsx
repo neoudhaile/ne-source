@@ -98,7 +98,7 @@ export function HistoryScreen({ goto }: ScreenProps) {
   }
 
   return (
-    <div className="ns-screen" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <div className="ns-screen" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
       <Header
         breadcrumb="Run history"
         title="Runs"
@@ -159,11 +159,20 @@ export function HistoryScreen({ goto }: ScreenProps) {
         </div>
       </div>
 
-      {/* List + detail */}
-      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1.1fr 1fr', minHeight: 0 }}>
-        {/* Grid items default to min-height: auto, which would force the list
-            to its full natural height (and disable scrolling). Explicit
-            minHeight: 0 lets the overflow take effect. */}
+      {/* List + detail.
+          gridTemplateRows: minmax(0, 1fr) caps the row to the container's
+          available height (default `auto` row would expand to fit the 48
+          rows' natural height, defeating overflow). minHeight: 0 on each
+          grid child lets them shrink and scroll. */}
+      <div
+        style={{
+          flex: 1,
+          display: 'grid',
+          gridTemplateColumns: '1.1fr 1fr',
+          gridTemplateRows: 'minmax(0, 1fr)',
+          minHeight: 0,
+        }}
+      >
         <div style={{ overflow: 'auto', borderRight: `1px solid ${theme.line}`, minHeight: 0 }}>
           {filtered.length === 0 ? (
             <div style={{ padding: 40, textAlign: 'center', color: theme.textMute, fontSize: 12.5 }}>

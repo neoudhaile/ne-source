@@ -17,7 +17,10 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     setupFiles: './src/test/setup.ts',
-    globals: false,
+    // globals: true lets @testing-library/react register its auto-cleanup
+    // hook so renders don't leak across tests. Test files still import
+    // describe/it/expect/vi explicitly for clarity.
+    globals: true,
     css: false,
   },
 })

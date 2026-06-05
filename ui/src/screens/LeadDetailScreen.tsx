@@ -103,6 +103,9 @@ export function LeadDetailScreen({ route, goto }: ScreenProps) {
         }
         actions={
           <>
+            <Btn icon={<ArrowLeft size={12} />} onClick={() => goto('crm')}>
+              Back to CRM
+            </Btn>
             {lead.owner_email && (
               <Btn icon={<Mail size={12} />} onClick={() => window.open(`mailto:${lead.owner_email}`)}>
                 Email

@@ -22,6 +22,8 @@ export type RouteParams = {
   tab?: string
   // New-run tab
   newTab?: 'search' | 'csv' | 'sched'
+  // Live run drill-down (if absent, LiveRunScreen picks the first active run)
+  runId?: number | string
 }
 
 export type Route = {

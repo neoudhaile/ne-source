@@ -12,23 +12,13 @@ import { HistoryScreen } from './HistoryScreen'
 import { LeadDetailScreen } from './LeadDetailScreen'
 import { CrmScreen } from './CrmScreen'
 import { NewRunScreen } from './NewRunScreen'
+import { LiveRunScreen } from './LiveRunScreen'
 import type { ScreenProps } from './screen'
 
 export type { ScreenProps }
-export { HomeScreen, HistoryScreen, LeadDetailScreen, CrmScreen, NewRunScreen }
+export { HomeScreen, HistoryScreen, LeadDetailScreen, CrmScreen, NewRunScreen, LiveRunScreen }
 
 
-export function LiveRunScreen(_props: ScreenProps) {
-  return (
-    <ScreenColumn>
-      <Header
-        breadcrumb="Live runs"
-        title="Live run"
-      />
-      <Placeholder note="PipelineDag spine + activity feed + streaming leads table" />
-    </ScreenColumn>
-  )
-}
 
 
 

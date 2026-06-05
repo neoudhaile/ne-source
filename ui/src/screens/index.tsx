@@ -8,10 +8,11 @@
 import { Header } from '../design/Header'
 import { Placeholder } from './Placeholder'
 import { HomeScreen } from './HomeScreen'
+import { HistoryScreen } from './HistoryScreen'
 import type { ScreenProps } from './screen'
 
 export type { ScreenProps }
-export { HomeScreen }
+export { HomeScreen, HistoryScreen }
 
 export function NewRunScreen(_props: ScreenProps) {
   return (
@@ -62,17 +63,6 @@ export function LeadDetailScreen({ route }: ScreenProps) {
   )
 }
 
-export function HistoryScreen(_props: ScreenProps) {
-  return (
-    <ScreenColumn>
-      <Header
-        breadcrumb="Run history"
-        title="Runs"
-      />
-      <Placeholder note="Run list + run detail with stats grid + providers used + config snapshot" />
-    </ScreenColumn>
-  )
-}
 
 export function UsageScreen(_props: ScreenProps) {
   return (

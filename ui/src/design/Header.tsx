@@ -30,7 +30,17 @@ export function Header({ breadcrumb, title, subtitle, actions }: HeaderProps) {
           </div>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 18, fontWeight: 600, letterSpacing: -0.4 }}>{title}</span>
+          <h1
+            style={{
+              margin: 0,
+              fontSize: 18,
+              fontWeight: 600,
+              letterSpacing: -0.4,
+              lineHeight: 1.2,
+            }}
+          >
+            {title}
+          </h1>
           {subtitle}
         </div>
       </div>

@@ -5,26 +5,13 @@
 // shared <Placeholder /> body. Subsequent chunks replace each Placeholder with
 // the real wiring against the live REST / WebSocket endpoints.
 
-import type { Route, RouteParams, ScreenId } from '../design/routes'
 import { Header } from '../design/Header'
 import { Placeholder } from './Placeholder'
+import { HomeScreen } from './HomeScreen'
+import type { ScreenProps } from './screen'
 
-export type ScreenProps = {
-  route: Route
-  goto: (screen: ScreenId, params?: RouteParams) => void
-}
-
-export function HomeScreen(_props: ScreenProps) {
-  return (
-    <ScreenColumn>
-      <Header
-        breadcrumb="Acquisitions · Sourcing"
-        title="Overview"
-      />
-      <Placeholder note="KPI strip + active-run card + recent activity feed" />
-    </ScreenColumn>
-  )
-}
+export type { ScreenProps }
+export { HomeScreen }
 
 export function NewRunScreen(_props: ScreenProps) {
   return (

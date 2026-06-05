@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+
+// HomeScreen now hits the live api on mount; the App tests only care about
+// the shell, so stub the api module to no-op resolved values.
+vi.mock('../api', () => ({
+  getStats: vi.fn().mockResolvedValue({ total_leads: 0, by_industry: [], by_ownership_type: [] }),
+  getRuns: vi.fn().mockResolvedValue([]),
+  getStatus: vi.fn().mockResolvedValue({ active_runs: [], next_run_at: null }),
+}))
 import App from '../App'
 import { AuthProvider } from '../hooks/useAuth'
 import { _clearPersistedRouteForTests } from '../hooks/useRoute'
@@ -31,8 +39,9 @@ describe('App shell', () => {
         <App />
       </AuthProvider>,
     )
+    const nav = within(screen.getByRole('navigation', { name: 'Primary' }))
     for (const label of ['Overview', 'New run', 'Live runs', 'CRM', 'Run history', 'API usage', 'Settings']) {
-      expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeInTheDocument()
+      expect(nav.getByRole('button', { name: new RegExp(`^${label}`) })).toBeInTheDocument()
     }
   })
 
@@ -51,7 +60,8 @@ describe('App shell', () => {
         <App />
       </AuthProvider>,
     )
-    await userEvent.click(screen.getByRole('button', { name: /^CRM/ }))
+    const nav = within(screen.getByRole('navigation', { name: 'Primary' }))
+    await userEvent.click(nav.getByRole('button', { name: /^CRM/ }))
     // Header title "Leads" appears on the CRM screen.
     expect(screen.getByRole('heading', { name: 'Leads' })).toBeInTheDocument()
   })
@@ -85,8 +95,8 @@ describe('App shell', () => {
         <App />
       </AuthProvider>,
     )
-    const crm = screen.getAllByRole('button', { name: /^CRM/ })
-    // Multiple Sidebars exist after second render — the latest one must mark CRM active.
-    expect(crm[crm.length - 1]).toHaveAttribute('aria-current', 'page')
+    const navs = screen.getAllByRole('navigation', { name: 'Primary' })
+    const latestNav = within(navs[navs.length - 1])
+    expect(latestNav.getByRole('button', { name: /^CRM/ })).toHaveAttribute('aria-current', 'page')
   })
 })

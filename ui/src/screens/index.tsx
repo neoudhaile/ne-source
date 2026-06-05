@@ -10,10 +10,11 @@ import { Placeholder } from './Placeholder'
 import { HomeScreen } from './HomeScreen'
 import { HistoryScreen } from './HistoryScreen'
 import { LeadDetailScreen } from './LeadDetailScreen'
+import { CrmScreen } from './CrmScreen'
 import type { ScreenProps } from './screen'
 
 export type { ScreenProps }
-export { HomeScreen, HistoryScreen, LeadDetailScreen }
+export { HomeScreen, HistoryScreen, LeadDetailScreen, CrmScreen }
 
 export function NewRunScreen(_props: ScreenProps) {
   return (
@@ -39,17 +40,6 @@ export function LiveRunScreen(_props: ScreenProps) {
   )
 }
 
-export function CrmScreen(_props: ScreenProps) {
-  return (
-    <ScreenColumn>
-      <Header
-        breadcrumb="CRM"
-        title="Leads"
-      />
-      <Placeholder note="Filterable leads table — system-owned cols from /api/leads, rep-owned cols stubbed" />
-    </ScreenColumn>
-  )
-}
 
 
 

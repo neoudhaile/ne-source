@@ -2,12 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-// HomeScreen now hits the live api on mount; the App tests only care about
-// the shell, so stub the api module to no-op resolved values.
+// Screens hit the live api on mount; the App tests only care about the shell,
+// so stub every api function the rendered screens might call.
 vi.mock('../api', () => ({
   getStats: vi.fn().mockResolvedValue({ total_leads: 0, by_industry: [], by_ownership_type: [] }),
   getRuns: vi.fn().mockResolvedValue([]),
   getStatus: vi.fn().mockResolvedValue({ active_runs: [], next_run_at: null }),
+  getLeads: vi.fn().mockResolvedValue([]),
+  getLead: vi.fn().mockResolvedValue({}),
+  triggerRun: vi.fn().mockResolvedValue({ run_id: 1 }),
+  downloadTier1Export: vi.fn(),
+  downloadRunLogs: vi.fn(),
 }))
 import App from '../App'
 import { AuthProvider } from '../hooks/useAuth'

@@ -11,22 +11,12 @@ import { HomeScreen } from './HomeScreen'
 import { HistoryScreen } from './HistoryScreen'
 import { LeadDetailScreen } from './LeadDetailScreen'
 import { CrmScreen } from './CrmScreen'
+import { NewRunScreen } from './NewRunScreen'
 import type { ScreenProps } from './screen'
 
 export type { ScreenProps }
-export { HomeScreen, HistoryScreen, LeadDetailScreen, CrmScreen }
+export { HomeScreen, HistoryScreen, LeadDetailScreen, CrmScreen, NewRunScreen }
 
-export function NewRunScreen(_props: ScreenProps) {
-  return (
-    <ScreenColumn>
-      <Header
-        breadcrumb="Sourcing › New run"
-        title="New sourcing run"
-      />
-      <Placeholder note="Search / CSV / Scheduled tabs + run preview" />
-    </ScreenColumn>
-  )
-}
 
 export function LiveRunScreen(_props: ScreenProps) {
   return (

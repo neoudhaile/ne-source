@@ -161,7 +161,10 @@ export function HistoryScreen({ goto }: ScreenProps) {
 
       {/* List + detail */}
       <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1.1fr 1fr', minHeight: 0 }}>
-        <div style={{ overflow: 'auto', borderRight: `1px solid ${theme.line}` }}>
+        {/* Grid items default to min-height: auto, which would force the list
+            to its full natural height (and disable scrolling). Explicit
+            minHeight: 0 lets the overflow take effect. */}
+        <div style={{ overflow: 'auto', borderRight: `1px solid ${theme.line}`, minHeight: 0 }}>
           {filtered.length === 0 ? (
             <div style={{ padding: 40, textAlign: 'center', color: theme.textMute, fontSize: 12.5 }}>
               No runs match the current filter.
@@ -340,7 +343,7 @@ function RunDetail({ run, onViewLive, onOpenLeads, onViewUsage }: RunDetailProps
     run.status === 'completed' ? theme.green :
     theme.red
   return (
-    <div style={{ overflow: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ overflow: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontFamily: theme.fontMono, fontSize: 11, color: theme.textMute, letterSpacing: 0.6, textTransform: 'uppercase' }}>

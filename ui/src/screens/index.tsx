@@ -9,10 +9,11 @@ import { Header } from '../design/Header'
 import { Placeholder } from './Placeholder'
 import { HomeScreen } from './HomeScreen'
 import { HistoryScreen } from './HistoryScreen'
+import { LeadDetailScreen } from './LeadDetailScreen'
 import type { ScreenProps } from './screen'
 
 export type { ScreenProps }
-export { HomeScreen, HistoryScreen }
+export { HomeScreen, HistoryScreen, LeadDetailScreen }
 
 export function NewRunScreen(_props: ScreenProps) {
   return (
@@ -50,18 +51,6 @@ export function CrmScreen(_props: ScreenProps) {
   )
 }
 
-export function LeadDetailScreen({ route }: ScreenProps) {
-  const leadId = route.params?.leadId
-  return (
-    <ScreenColumn>
-      <Header
-        breadcrumb="CRM › Leads"
-        title={leadId ? `Lead ${leadId}` : 'Lead detail'}
-      />
-      <Placeholder note="Facts + owner contact + company contact + tier reasoning + rep-owned aside + call log" />
-    </ScreenColumn>
-  )
-}
 
 
 export function UsageScreen(_props: ScreenProps) {

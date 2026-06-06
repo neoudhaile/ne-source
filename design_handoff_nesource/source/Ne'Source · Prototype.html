@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ne'Source · Prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #08090A;
+    font-family: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    color: #EEF0F3;
+    overscroll-behavior: none;
+  }
+  #root { height: 100vh; }
+  /* shared animations */
+  @keyframes nsBlink  { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+  @keyframes nsSpin   { to { transform: rotate(360deg); } }
+  @keyframes nsPulse  { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  @keyframes nsFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .ns-row:hover { background: #1A1B1E !important; }
+  .ns-hov:hover { background: #181A1D !important; }
+  .ns-screen { animation: nsFadeIn 180ms ease-out; }
+  input::placeholder { color: #5D6370; }
+  button { font-family: inherit; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #1F2024; border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2B2D33; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- shared data + design tokens -->
+<script src="data.js"></script>
+<script src="prototype/tokens.js"></script>
+
+<!-- tweaks panel (host-protocol) -->
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<!-- shell + components -->
+<script type="text/babel" src="prototype/shell.jsx"></script>
+<script type="text/babel" src="prototype/dag.jsx"></script>
+
+<!-- screens -->
+<script type="text/babel" src="prototype/screen-home.jsx"></script>
+<script type="text/babel" src="prototype/screen-new.jsx"></script>
+<script type="text/babel" src="prototype/screen-live.jsx"></script>
+<script type="text/babel" src="prototype/screen-crm.jsx"></script>
+<script type="text/babel" src="prototype/screen-detail.jsx"></script>
+<script type="text/babel" src="prototype/screen-history.jsx"></script>
+<script type="text/babel" src="prototype/field-waterfall.jsx"></script>
+<script type="text/babel" src="prototype/add-provider.jsx"></script>
+<script type="text/babel" src="prototype/screen-config.jsx"></script>
+<script type="text/babel" src="prototype/screen-usage.jsx"></script>
+
+<!-- app shell with routing -->
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accent": "violet",
+  "density": "regular"
+}/*EDITMODE-END*/;
+
+function App() {
+  const [tw, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const t = React.useMemo(
+    () => NS_TOKENS.theme(tw.accent, tw.density),
+    [tw.accent, tw.density]
+  );
+
+  // Restore last screen from localStorage so refreshes don't lose place.
+  const [route, setRoute] = React.useState(() => {
+    try {
+      const r = JSON.parse(localStorage.getItem('ns-route') || '{}');
+      return { screen: r.screen || 'home', params: r.params || {} };
+    } catch { return { screen: 'home', params: {} }; }
+  });
+
+  React.useEffect(() => {
+    localStorage.setItem('ns-route', JSON.stringify(route));
+  }, [route]);
+
+  const goto = (screen, params = {}) => setRoute({ screen, params });
+
+  // Fake run state — when user starts a run, processed creeps up over time.
+  const [runState, setRunState] = React.useState({ processed: 247, paused: false });
+  React.useEffect(() => {
+    if (runState.paused) return;
+    const t = setInterval(() => {
+      setRunState(s => ({ ...s, processed: Math.min(312, s.processed + 1) }));
+    }, 2500);
+    return () => clearInterval(t);
+  }, [runState.paused]);
+
+  const startRun = () => setRunState({ processed: 0, paused: false });
+  const toggleRun = () => setRunState(s => ({ ...s, paused: !s.paused }));
+
+  let screen;
+  switch (route.screen) {
+    case 'home':    screen = <ScreenHome   t={t} goto={goto} runState={runState} />; break;
+    case 'new':     screen = <ScreenNew    t={t} goto={goto} params={route.params} startRun={startRun} />; break;
+    case 'live':    screen = <ScreenLive   t={t} goto={goto} runState={runState} toggleRun={toggleRun} />; break;
+    case 'crm':     screen = <ScreenCrm    t={t} goto={goto} />; break;
+    case 'detail':  screen = <ScreenDetail t={t} goto={goto} params={route.params} />; break;
+    case 'history': screen = <ScreenHistory t={t} goto={goto} />; break;
+    case 'usage':   screen = <ScreenUsage   t={t} goto={goto} />; break;
+    case 'config':  screen = <ScreenConfig  t={t} goto={goto} params={route.params} />; break;
+    default:        screen = <ScreenHome   t={t} goto={goto} runState={runState} />;
+  }
+
+  return (
+    <div style={{
+      width: '100%', height: '100%',
+      background: t.bg, color: t.text, fontFamily: t.sans,
+      fontSize: 13, lineHeight: 1.45,
+      display: 'flex', overflow: 'hidden', letterSpacing: -0.1,
+    }}>
+      <Sidebar t={t} active={route.screen === 'detail' ? 'crm' : route.screen} goto={goto} />
+      <div key={route.screen} className="ns-screen" style={{ flex: 1, display: 'flex',
+        flexDirection: 'column', minWidth: 0 }}>
+        {screen}
+      </div>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Theme" />
+        <TweakRadio label="Accent" value={tw.accent}
+          options={['violet', 'blue', 'teal', 'coral']}
+          onChange={v => setTweak('accent', v)} />
+        <TweakRadio label="Density" value={tw.density}
+          options={['compact', 'regular', 'comfy']}
+          onChange={v => setTweak('density', v)} />
+      </TweaksPanel>
+    </div>
+  );
+}
+
+function Placeholder({ t, title }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      flexDirection: 'column', gap: 8 }}>
+      <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: -0.5 }}>{title}</div>
+      <div style={{ color: t.textMute, fontSize: 13 }}>Coming next iteration.</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

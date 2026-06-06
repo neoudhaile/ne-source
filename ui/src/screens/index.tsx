@@ -1,17 +1,13 @@
 // Screen-level components for the multi-screen workspace.
 // Each screen receives `route` (its params) and `goto` (navigation).
-//
-// Inline placeholder screens (currently just UsageScreen) live below until
-// each one is wired in its own chunk.
 
-import { Header } from '../design/Header'
-import { Placeholder } from './Placeholder'
 import { HomeScreen } from './HomeScreen'
 import { HistoryScreen } from './HistoryScreen'
 import { LeadDetailScreen } from './LeadDetailScreen'
 import { CrmScreen } from './CrmScreen'
 import { NewRunScreen } from './NewRunScreen'
 import { LiveRunScreen } from './LiveRunScreen'
+import { UsageScreen } from './UsageScreen'
 import { SettingsScreen } from './SettingsScreen'
 import type { ScreenProps } from './screen'
 
@@ -23,26 +19,8 @@ export {
   CrmScreen,
   NewRunScreen,
   LiveRunScreen,
+  UsageScreen,
   SettingsScreen,
-}
-
-export function UsageScreen(_props: ScreenProps) {
-  return (
-    <ScreenColumn>
-      <Header breadcrumb="Workspace" title="API usage" />
-      <Placeholder note="KPIs + stacked-area daily spend + provider table + field fill grid" />
-    </ScreenColumn>
-  )
-}
-
-// ── Layout helper ────────────────────────────────────────────────────────
-
-function ScreenColumn({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="ns-screen" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
-      {children}
-    </div>
-  )
 }
 
 // ── Dispatcher ───────────────────────────────────────────────────────────
@@ -55,7 +33,7 @@ export function renderScreen(props: ScreenProps) {
     case 'crm':     return <CrmScreen {...props} />
     case 'detail':  return <LeadDetailScreen {...props} />
     case 'history': return <HistoryScreen {...props} />
-    case 'usage':   return <UsageScreen {...props} />
+    case 'usage':   return <UsageScreen />
     case 'config':  return <SettingsScreen {...props} />
     default:        return <HomeScreen {...props} />
   }

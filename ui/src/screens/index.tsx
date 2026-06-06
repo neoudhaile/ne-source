@@ -1,9 +1,8 @@
 // Screen-level components for the multi-screen workspace.
 // Each screen receives `route` (its params) and `goto` (navigation).
 //
-// In this chunk all screens are stubs that render the right header + the
-// shared <Placeholder /> body. Subsequent chunks replace each Placeholder with
-// the real wiring against the live REST / WebSocket endpoints.
+// Inline placeholder screens (currently just UsageScreen) live below until
+// each one is wired in its own chunk.
 
 import { Header } from '../design/Header'
 import { Placeholder } from './Placeholder'
@@ -13,36 +12,25 @@ import { LeadDetailScreen } from './LeadDetailScreen'
 import { CrmScreen } from './CrmScreen'
 import { NewRunScreen } from './NewRunScreen'
 import { LiveRunScreen } from './LiveRunScreen'
+import { SettingsScreen } from './SettingsScreen'
 import type { ScreenProps } from './screen'
 
 export type { ScreenProps }
-export { HomeScreen, HistoryScreen, LeadDetailScreen, CrmScreen, NewRunScreen, LiveRunScreen }
-
-
-
-
-
+export {
+  HomeScreen,
+  HistoryScreen,
+  LeadDetailScreen,
+  CrmScreen,
+  NewRunScreen,
+  LiveRunScreen,
+  SettingsScreen,
+}
 
 export function UsageScreen(_props: ScreenProps) {
   return (
     <ScreenColumn>
-      <Header
-        breadcrumb="Workspace"
-        title="API usage"
-      />
+      <Header breadcrumb="Workspace" title="API usage" />
       <Placeholder note="KPIs + stacked-area daily spend + provider table + field fill grid" />
-    </ScreenColumn>
-  )
-}
-
-export function SettingsScreen(_props: ScreenProps) {
-  return (
-    <ScreenColumn>
-      <Header
-        breadcrumb="Settings"
-        title="Configuration"
-      />
-      <Placeholder note="Defaults · Sources · Providers · Notion CRM · Webhooks · Billing · Team" />
     </ScreenColumn>
   )
 }

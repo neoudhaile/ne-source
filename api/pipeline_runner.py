@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from pipeline.run import run_pipeline, run_csv_pipeline
+from pipeline.demo_run import demo_run_pipeline
 from pipeline.db import get_connection, set_leads_run_id
 from api.db_queries import create_run, update_run
 
@@ -132,6 +133,7 @@ def _register_run(
 
 async def start_run(
     user_id: int,
+    is_demo: bool = False,
     notion_api_key: str | None = None,
     notion_database_id: str | None = None,
 ) -> int:
@@ -151,17 +153,31 @@ async def start_run(
 
     async def _run():
         try:
-            await loop.run_in_executor(
-                executor,
-                lambda: run_pipeline(
-                    user_id=user_id,
-                    emit=emit,
-                    run_id=run_id,
-                    wait_if_paused=_make_wait_if_paused(run_id),
-                    notion_api_key=notion_api_key,
-                    notion_database_id=notion_database_id,
-                ),
-            )
+            if is_demo:
+                # Demo users get the mock pipeline — no external API calls,
+                # no real cost. Inserts a small batch of fabricated leads
+                # tagged with this user_id + run_id so they show in the CRM.
+                await loop.run_in_executor(
+                    executor,
+                    lambda: demo_run_pipeline(
+                        user_id=user_id,
+                        emit=emit,
+                        run_id=run_id,
+                        wait_if_paused=_make_wait_if_paused(run_id),
+                    ),
+                )
+            else:
+                await loop.run_in_executor(
+                    executor,
+                    lambda: run_pipeline(
+                        user_id=user_id,
+                        emit=emit,
+                        run_id=run_id,
+                        wait_if_paused=_make_wait_if_paused(run_id),
+                        notion_api_key=notion_api_key,
+                        notion_database_id=notion_database_id,
+                    ),
+                )
             conn2 = get_connection()
             update_run(conn2, run_id,
                        status='completed',

@@ -129,6 +129,7 @@ async def trigger_run(
     try:
         run_id = await runner.start_run(
             user_id=user['id'],
+            is_demo=user.get('is_demo', False),
             notion_api_key=notion_api_key,
             notion_database_id=notion_database_id,
         )

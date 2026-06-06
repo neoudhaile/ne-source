@@ -12,17 +12,18 @@ This script is idempotent on the user row (upserts via email) but appends
 leads + runs on every invocation unless --reset is passed.
 """
 import argparse
-import json
 import os
 import random
 import sys
 from datetime import datetime, timedelta, timezone
 
+from psycopg2.extras import Json
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from api.auth import hash_password
 from pipeline.db import get_connection, insert_lead
-from pipeline.demo_run import _DEMO_LEADS, _STEP_PROVIDER
+from pipeline.demo_run import _DEMO_LEADS
 
 # Industries used to round out the seed beyond the demo_run pool.
 _EXTRA_LEADS = [
@@ -192,10 +193,10 @@ def fabricate_leads(conn, user_id: int, count: int = 40) -> list[int]:
             'facebook_url': None,
             'yelp_url': None,
             'google_maps_url': f"https://maps.google.com/?cid=demo-{random.randint(10**14, 10**15)}",
-            'enrichment_meta': meta,
+            'enrichment_meta': Json(meta),
             'status': 'pending',
             'source': 'demo_seed',
-            'raw_data': {},
+            'raw_data': Json({}),
         }
         lid = insert_lead(conn, row)
         if lid is not None:

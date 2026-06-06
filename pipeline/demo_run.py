@@ -15,6 +15,8 @@ import random
 import time
 from typing import Callable
 
+from psycopg2.extras import Json
+
 from pipeline.db import get_connection, insert_lead
 
 
@@ -187,10 +189,10 @@ def _insert_demo_lead(conn, lead: dict, user_id: int, run_id: int) -> int | None
         'facebook_url': None,
         'yelp_url': None,
         'google_maps_url': None,
-        'enrichment_meta': {},
+        'enrichment_meta': Json({}),
         'status': 'pending',
         'source': 'demo',
-        'raw_data': {},
+        'raw_data': Json({}),
     }
     return insert_lead(conn, row)
 

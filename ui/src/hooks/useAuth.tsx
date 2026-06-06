@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, createContext, useContext, ReactNode } from 'react'
 
-export type User = { id: number; email: string; is_admin: boolean }
+export type User = { id: number; email: string; is_admin: boolean; is_demo?: boolean }
 
 type AuthContextValue = {
   user: User | null

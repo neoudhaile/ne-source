@@ -93,6 +93,28 @@ describe('Sidebar user chip', () => {
   })
 })
 
+describe('Sidebar demo badge', () => {
+  it('omits the DEMO banner when isDemo is undefined', () => {
+    render(<Sidebar active="home" onNavigate={() => {}} user={u} onLogout={() => {}} />)
+    expect(screen.queryByLabelText('Demo account')).not.toBeInTheDocument()
+  })
+
+  it('shows the DEMO banner when isDemo is true', () => {
+    render(
+      <Sidebar
+        active="home"
+        onNavigate={() => {}}
+        user={{ ...u, isDemo: true }}
+        onLogout={() => {}}
+      />,
+    )
+    const banner = screen.getByLabelText('Demo account')
+    expect(banner).toBeInTheDocument()
+    expect(banner.textContent).toMatch(/DEMO/)
+    expect(banner.textContent).toMatch(/no real API cost/)
+  })
+})
+
 describe('Sidebar saved searches', () => {
   it('omits the saved-searches section when empty', () => {
     render(<Sidebar active="home" onNavigate={() => {}} user={u} onLogout={() => {}} />)

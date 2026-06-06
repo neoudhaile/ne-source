@@ -97,7 +97,10 @@ def auth_login(req: LoginRequest, request: Request, response: Response):
         samesite='lax',
         path='/',
     )
-    return {'id': user['id'], 'email': user['email'], 'is_admin': user['is_admin']}
+    return {
+        'id': user['id'], 'email': user['email'],
+        'is_admin': user['is_admin'], 'is_demo': user.get('is_demo', False),
+    }
 
 
 @app.post('/api/auth/logout', status_code=204)
@@ -126,6 +129,7 @@ async def trigger_run(
     try:
         run_id = await runner.start_run(
             user_id=user['id'],
+            is_demo=user.get('is_demo', False),
             notion_api_key=notion_api_key,
             notion_database_id=notion_database_id,
         )

@@ -41,7 +41,12 @@ export default function App() {
       <Sidebar
         active={navHighlightFor(route.screen)}
         onNavigate={(id) => goto(id)}
-        user={{ initials: initialsFor(email), name: nameFor(email), role: user!.is_admin ? 'Admin' : 'Member' }}
+        user={{
+          initials: initialsFor(email),
+          name: nameFor(email),
+          role: user!.is_admin ? 'Admin' : 'Member',
+          isDemo: user!.is_demo,
+        }}
         onLogout={() => { void logout() }}
       />
       <div

@@ -44,6 +44,7 @@ class UserResponse(BaseModel):
     id: int
     email: str
     is_admin: bool
+    is_demo: bool = False
 
 
 # ── Password hashing ───────────────────────────────────────────────────────
@@ -72,14 +73,17 @@ def get_user_by_email(email: str) -> Optional[dict]:
     try:
         cur = conn.cursor()
         cur.execute(
-            'SELECT id, email, password_hash, is_admin FROM users WHERE email = %s',
+            'SELECT id, email, password_hash, is_admin, is_demo FROM users WHERE email = %s',
             (email.strip().lower(),),
         )
         row = cur.fetchone()
         cur.close()
         if not row:
             return None
-        return {'id': row[0], 'email': row[1], 'password_hash': row[2], 'is_admin': row[3]}
+        return {
+            'id': row[0], 'email': row[1], 'password_hash': row[2],
+            'is_admin': row[3], 'is_demo': row[4],
+        }
     finally:
         conn.close()
 
@@ -137,7 +141,7 @@ def get_user_from_token(token: Optional[str]) -> Optional[dict]:
     try:
         cur = conn.cursor()
         cur.execute(
-            '''SELECT u.id, u.email, u.is_admin
+            '''SELECT u.id, u.email, u.is_admin, u.is_demo
                FROM sessions s
                JOIN users u ON u.id = s.user_id
                WHERE s.token = %s AND s.expires_at > now()''',
@@ -147,7 +151,7 @@ def get_user_from_token(token: Optional[str]) -> Optional[dict]:
         cur.close()
         if not row:
             return None
-        return {'id': row[0], 'email': row[1], 'is_admin': row[2]}
+        return {'id': row[0], 'email': row[1], 'is_admin': row[2], 'is_demo': row[3]}
     finally:
         conn.close()
 

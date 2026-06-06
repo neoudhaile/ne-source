@@ -23,6 +23,7 @@ export type SidebarUser = {
   initials: string
   name: string
   role?: string
+  isDemo?: boolean
 }
 
 export type SidebarProps = {
@@ -140,7 +141,29 @@ export function Sidebar({
         </div>
       )}
 
-      {/* User chip — pinned to bottom. Clicking logs out. */}
+      {/* Demo-mode badge (when applicable) — above the user chip. */}
+      {user.isDemo && (
+        <div
+          aria-label="Demo account"
+          style={{
+            marginTop: 'auto',
+            padding: '6px 10px',
+            background: theme.amberSoft,
+            border: `1px solid ${theme.amber}44`,
+            borderRadius: 6,
+            color: theme.amber,
+            fontSize: 11,
+            fontWeight: 600,
+            letterSpacing: 0.4,
+            textAlign: 'center',
+            marginBottom: 6,
+          }}
+        >
+          DEMO ACCOUNT — no real API cost
+        </div>
+      )}
+
+      {/* User chip — pinned to bottom (or below the demo banner when shown). */}
       <button
         type="button"
         onClick={onLogout}
@@ -148,7 +171,7 @@ export function Sidebar({
         title="Sign out"
         aria-label={`Sign out (${user.name})`}
         style={{
-          marginTop: 'auto',
+          marginTop: user.isDemo ? 0 : 'auto',
           display: 'flex',
           alignItems: 'center',
           gap: 8,
